@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MinecraftHangout</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- TOP NAVBAR -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="menu-toggle-btn" id="menuToggleBtn" type="button" title="Toggle Menu (Ctrl + B)" aria-label="Toggle Menu">
+        <i data-lucide="menu"></i>
+      </button>
+
+      <div class="brand">
+        <div class="logo-placeholder" title="Add your logo here">
+          <!-- ADD YOUR LOGO IMAGE HERE (e.g., <img src="logo.png" alt="Logo">) -->
+        </div>
+        <span class="brand-name">Minecraft<span id="hangoutRefresh" class="hangout-link" title="Refresh page">Hangout</span></span>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <!-- ONLY UPLOAD BUTTON ON THE WEBSITE -->
+      <div class="dropdown" id="uploadDropdown">
+        <button class="btn-upload" id="uploadMenuBtn" type="button">
+          <i data-lucide="upload"></i>
+          <span class="upload-btn-text">Upload</span>
+          <i data-lucide="chevron-down" class="chevron"></i>
+        </button>
+        <div class="dropdown-menu">
+          <button class="dropdown-item" data-upload-type="PNG">
+            <i data-lucide="image"></i>
+            <span>Upload PNG</span>
+          </button>
+          <button class="dropdown-item" data-upload-type="Wallpaper">
+            <i data-lucide="monitor"></i>
+            <span>Upload Wallpaper</span>
+          </button>
+          <button class="dropdown-item" data-upload-type="Media">
+            <i data-lucide="film"></i>
+            <span>Upload Media</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- PROFILE DROPDOWN -->
+      <div class="dropdown" id="profileDropdown">
+        <button class="profile-btn" id="profileMenuBtn" type="button" title="Visitor Profile">
+          <i data-lucide="user"></i>
+        </button>
+        <div class="dropdown-menu">
+          <button class="dropdown-item" id="openProfileBtn">
+            <i data-lucide="user-circle"></i>
+            <span id="profileMenuLabel">Profile</span>
+          </button>
+          <div class="dropdown-divider"></div>
+          <button class="dropdown-item" id="openSignInBtn">
+            <i data-lucide="log-in"></i>
+            <span>Sign In</span>
+          </button>
+          <button class="dropdown-item danger hidden" id="logoutBtn">
+            <i data-lucide="log-out"></i>
+            <span>Logout</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MOBILE SIDEBAR BACKDROP -->
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+  <!-- LEFT SIDEBAR (CLOSED BY DEFAULT) -->
+  <aside class="sidebar" id="sidebar">
+    <nav class="nav-list">
+      <button class="nav-item active" data-section="home">
+        <i data-lucide="home"></i>
+        <span>Home</span>
+      </button>
+      <button class="nav-item" data-section="products">
+        <i data-lucide="shopping-bag"></i>
+        <span>Products</span>
+      </button>
+      <button class="nav-item" data-section="pngs">
+        <i data-lucide="layers"></i>
+        <span>Minecraft PNGs</span>
+      </button>
+      <button class="nav-item" data-section="collections">
+        <i data-lucide="folder-heart"></i>
+        <span>Collections</span>
+      </button>
+      <button class="nav-item" data-section="settings">
+        <i data-lucide="settings"></i>
+        <span>Settings</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <span>Toggle Menu</span>
+      <kbd>Ctrl + B</kbd>
+    </div>
+  </aside>
+
+  <!-- MAIN LAYOUT -->
+  <div class="app-shell">
+    <main class="main-content">
+      <!-- 1. HOME SECTION (BLANK AS REQUESTED) -->
+      <section class="page-section active" id="section-home">
+        <!-- HOME SECTION CONTENT GOES HERE -->
+      </section>
+
+      <!-- 2. PRODUCTS SECTION (NO UPLOAD BUTTON) -->
+      <section class="page-section" id="section-products">
+        <div class="section-header">
+          <h1>Products</h1>
+          <p>Curated Minecraft gear and affiliate picks. (Affiliate Disclosure: We may earn a commission from links below.)</p>
+        </div>
+        <div class="cards-grid" id="productsGrid"></div>
+      </section>
+
+      <!-- 3. MINECRAFT PNGS & WALLPAPERS SECTION (NO UPLOAD BUTTON) -->
+      <section class="page-section" id="section-pngs">
+        <div class="section-header">
+          <h1>Minecraft PNGs & Wallpapers</h1>
+          <p>Transparent renders, wallpapers, and community uploads.</p>
+        </div>
+
+        <div class="filter-tabs">
+          <button class="filter-tab active" data-media-filter="all">All</button>
+          <button class="filter-tab" data-media-filter="PNG">PNGs</button>
+          <button class="filter-tab" data-media-filter="Wallpaper">Wallpapers</button>
+        </div>
+
+        <div class="cards-grid" id="pngGrid"></div>
+      </section>
+
+      <!-- 4. COLLECTIONS SECTION -->
+      <section class="page-section" id="section-collections">
+        <div class="section-header row-between">
+          <div>
+            <h1>Collections</h1>
+            <p>Organize your favorite Minecraft products, PNGs, and wallpapers.</p>
+          </div>
+          <button class="btn-primary" id="openCreateColBtn" type="button">
+            <i data-lucide="folder-plus"></i>
+            <span>Create Collection</span>
+          </button>
+        </div>
+
+        <div id="collectionsContainer"></div>
+      </section>
+
+      <!-- 5. PROFILE SECTION -->
+      <section class="page-section" id="section-profile">
+        <div class="profile-hero-card">
+          <div class="profile-hero-left">
+            <div class="profile-avatar-lg" id="profileAvatarLg">
+              <i data-lucide="user"></i>
+            </div>
+            <div class="profile-hero-info">
+              <h1 id="profileUsername">Guest</h1>
+              <p class="profile-bio" id="profileBio">No bio added yet.</p>
+              <div class="profile-stats">
+                <span id="profilePostCount">0 Posts</span>
+                <span class="dot">•</span>
+                <span id="profileColCount">0 Collections</span>
+              </div>
+            </div>
+          </div>
+          <button class="btn-secondary" id="openEditProfileBtn" type="button">
+            <i data-lucide="pencil"></i>
+            <span>Edit Profile</span>
+          </button>
+        </div>
+
+        <div class="profile-posts-wrap">
+          <h2 class="sub-heading">Your Posts</h2>
+          <div class="cards-grid" id="userPostsGrid"></div>
+        </div>
+      </section>
+
+      <!-- 6. SETTINGS SECTION -->
+      <section class="page-section" id="section-settings">
+        <div class="section-header">
+          <h1>Settings</h1>
+          <p>Manage your account, appearance, and language preferences.</p>
+        </div>
+
+        <div class="settings-layout">
+          <div class="settings-nav">
+            <button class="settings-tab active" data-settings-tab="manage-account">
+              <i data-lucide="shield-check"></i>
+              <span>Manage Account</span>
+            </button>
+            <button class="settings-tab" data-settings-tab="appearance">
+              <i data-lucide="palette"></i>
+              <span>Appearance</span>
+            </button>
+            <button class="settings-tab" data-settings-tab="language">
+              <i data-lucide="globe"></i>
+              <span>Language</span>
+            </button>
+          </div>
+
+          <div class="settings-content">
+            <!-- MANAGE ACCOUNT PANEL (1ST TAB) -->
+            <div class="settings-panel active" id="panel-manage-account">
+              <h2>Manage Account</h2>
+              <p class="panel-desc">View your connected login method and update your account credentials.</p>
+
+              <!-- Signed-in Account Info -->
+              <div class="account-info-card" id="accountInfoCard">
+                <div class="account-info-left">
+                  <div class="provider-badge" id="providerBadge">
+                    <i data-lucide="mail"></i>
+                    <span id="providerText">Email Account</span>
+                  </div>
+                  <div class="signed-email" id="settingsEmailDisplay">Not signed in</div>
+                </div>
+                <button type="button" class="btn-primary hidden" id="settingsSignInBtn">Sign In</button>
+              </div>
+
+              <!-- Email Row -->
+              <div class="manage-row">
+                <div>
+                  <h4>Email Address</h4>
+                  <p>You can update the email address linked to your MinecraftHangout account anytime.</p>
+                </div>
+                <button type="button" class="btn-secondary" id="openChangeEmailBtn">Change</button>
+              </div>
+
+              <!-- Password Row -->
+              <div class="manage-row">
+                <div>
+                  <h4>Password</h4>
+                  <p>Keep your account secure by updating your password whenever needed.</p>
+                </div>
+                <button type="button" class="btn-secondary" id="openChangePassBtn">Change</button>
+              </div>
+
+              <!-- Account Deletion -->
+              <div class="danger-card">
+                <div>
+                  <h3>Delete Account</h3>
+                  <p>Permanently delete your MinecraftHangout account, posts, and collections. This action cannot be undone.</p>
+                </div>
+                <button type="button" class="btn-danger" id="openDeleteModalBtn">
+                  <i data-lucide="trash-2"></i>
+                  <span>Delete Account</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- APPEARANCE PANEL -->
+            <div class="settings-panel" id="panel-appearance">
+              <h2>Appearance</h2>
+              <p class="panel-desc">Customize how MinecraftHangout looks on your device.</p>
+
+              <div class="theme-options" id="themeOptions">
+                <button class="theme-card active" data-theme-choice="dark" type="button">
+                  <div class="theme-preview dark-preview">
+                    <span></span><span></span>
+                  </div>
+                  <div class="theme-label">
+                    <i data-lucide="moon"></i>
+                    <span>Dark Mode</span>
+                  </div>
+                </button>
+
+                <button class="theme-card" data-theme-choice="light" type="button">
+                  <div class="theme-preview light-preview">
+                    <span></span><span></span>
+                  </div>
+                  <div class="theme-label">
+                    <i data-lucide="sun"></i>
+                    <span>Light Mode</span>
+                  </div>
+                </button>
+              </div>
+
+              <div class="setting-row">
+                <div>
+                  <h4>Use system theme</h4>
+                  <p>Automatically match your device's light or dark appearance.</p>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="systemThemeToggle" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+            </div>
+
+            <!-- LANGUAGE PANEL -->
+            <div class="settings-panel" id="panel-language">
+              <h2>Language</h2>
+              <p class="panel-desc">Choose your preferred display language.</p>
+
+              <div class="language-list">
+                <label class="lang-option active">
+                  <input type="radio" name="language" value="en" checked />
+                  <div>
+                    <strong>English</strong>
+                    <span>Default</span>
+                  </div>
+                </label>
+                <label class="lang-option">
+                  <input type="radio" name="language" value="hi" />
+                  <div>
+                    <strong>Hindi</strong>
+                    <span>हिन्दी</span>
+                  </div>
+                </label>
+                <label class="lang-option">
+                  <input type="radio" name="language" value="ur" />
+                  <div>
+                    <strong>Urdu</strong>
+                    <span>اردو</span>
+                  </div>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- SIGN IN / SIGN UP / FORGOT PASSWORD MODAL -->
+  <div class="modal-backdrop" id="authModal">
+    <div class="auth-card modal-auth">
+      <button class="auth-close-btn" id="closeAuthModal" type="button" aria-label="Close">
+        <i data-lucide="x"></i>
+      </button>
+
+      <!-- MAIN AUTH VIEW (SIGN IN / SIGN UP) -->
+      <div id="authMainView">
+        <div class="auth-header">
+          <h1 id="authHeading">Sign In To Minecraft <span>Hangout</span></h1>
+          <p id="authSubtext">Welcome back! Sign in to save items and collections.</p>
+        </div>
+
+        <div class="social-grid">
+          <button type="button" class="social-btn" data-provider="Google">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <path fill="#EA4335" d="M12 5.04c1.94 0 3.51.68 4.75 1.81l3.51-3.51C18.14 1.29 15.36 0 12 0 7.31 0 3.25 2.69 1.27 6.61l4.11 3.19C6.35 6.89 8.95 5.04 12 5.04z"/>
+              <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58l3.72 2.89c2.17-2 3.7-4.95 3.7-8.71z"/>
+              <path fill="#FBBC05" d="M5.38 14.2a7.17 7.17 0 0 1 0-4.4L1.27 6.61A11.98 11.98 0 0 0 0 12c0 1.94.46 3.77 1.27 5.39l4.11-3.19z"/>
+              <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.72-2.89c-1.08.72-2.45 1.16-4.21 1.16-3.05 0-5.65-1.85-6.62-4.66l-4.11 3.19C3.25 21.31 7.31 24 12 24z"/>
+            </svg>
+            <span>Google</span>
+          </button>
+
+          <button type="button" class="social-btn" data-provider="Microsoft">
+            <svg viewBox="0 0 21 21" width="19" height="19" aria-hidden="true">
+              <rect x="1" y="1" width="9" height="9" fill="#F25022"/>
+              <rect x="11" y="1" width="9" height="9" fill="#7FBA00"/>
+              <rect x="1" y="11" width="9" height="9" fill="#00A4EF"/>
+              <rect x="11" y="11" width="9" height="9" fill="#FFB900"/>
+            </svg>
+            <span>Microsoft</span>
+          </button>
+        </div>
+
+        <div class="coming-soon-box hidden" id="comingSoonBox">
+          <i data-lucide="clock"></i>
+          <span id="comingSoonText">Coming soon!</span>
+        </div>
+
+        <div class="divider">
+          <span>or continue with account</span>
+        </div>
+
+        <div class="mode-tabs">
+          <button type="button" class="mode-tab active" data-mode="signin">Sign In</button>
+          <button type="button" class="mode-tab" data-mode="signup">Sign Up</button>
+        </div>
+
+        <form id="authForm" class="auth-form">
+          <div class="input-group hidden" id="usernameGroup">
+            <i data-lucide="user" class="input-icon"></i>
+            <input type="text" id="signupUsername" placeholder="Username" autocomplete="username" />
+          </div>
+
+          <div class="input-group">
+            <i data-lucide="mail" class="input-icon"></i>
+            <input type="text" id="identifierInput" placeholder="Username or email" autocomplete="email" required />
+          </div>
+
+          <div class="input-group">
+            <i data-lucide="key-round" class="input-icon"></i>
+            <input type="password" id="passwordInput" placeholder="Password" autocomplete="current-password" required />
+            <button type="button" class="toggle-pass" id="togglePassBtn" title="Show/Hide Password">
+              <i data-lucide="eye"></i>
+            </button>
+          </div>
+
+          <div class="status-msg hidden" id="statusMsg"></div>
+
+          <button type="submit" class="btn-submit" id="submitBtn">
+            <span id="submitBtnText">Sign In</span>
+            <i data-lucide="arrow-right"></i>
+          </button>
+        </form>
+
+        <div class="auth-footer-links">
+          <button type="button" class="forgot-link" id="openForgotBtn">Forgot password?</button>
+          <p class="switch-hint" id="switchHint">
+            Don't have an account? <button type="button" id="quickSwitchBtn">Sign Up</button>
+          </p>
+        </div>
+      </div>
+
+      <!-- FORGOT PASSWORD VIEW -->
+      <div id="forgotView" class="hidden">
+        <div class="auth-header">
+          <h1>Reset <span>Password</span></h1>
+          <p>Enter your registered email or username to receive a reset code.</p>
+        </div>
+
+        <form id="forgotRequestForm" class="auth-form">
+          <div class="input-group">
+            <i data-lucide="mail" class="input-icon"></i>
+            <input type="text" id="forgotIdentifier" placeholder="Registered email or username" required />
+          </div>
+          <div class="status-msg hidden" id="forgotStatusMsg"></div>
+          <button type="submit" class="btn-submit" id="sendResetCodeBtn">
+            <span>Send Reset Code</span>
+            <i data-lucide="send"></i>
+          </button>
+        </form>
+
+        <form id="forgotConfirmForm" class="auth-form hidden">
+          <div class="input-group">
+            <i data-lucide="hash" class="input-icon"></i>
+            <input type="text" id="resetCodeInput" placeholder="Enter 6-digit code" required />
+          </div>
+          <div class="input-group">
+            <i data-lucide="key-round" class="input-icon"></i>
+            <input type="password" id="resetNewPassword" placeholder="New password (min 6 chars)" required />
+          </div>
+          <div class="status-msg hidden" id="resetConfirmMsg"></div>
+          <button type="submit" class="btn-submit">
+            <span>Update Password</span>
+            <i data-lucide="check"></i>
+          </button>
+        </form>
+
+        <div class="auth-footer-links">
+          <button type="button" class="forgot-link" id="backToSignInBtn">← Back to Sign In</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHANGE EMAIL MODAL -->
+  <div class="modal-backdrop" id="changeEmailModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Change Email Address</h3>
+        <button class="icon-close" data-close-modal="changeEmailModal" type="button"><i data-lucide="x"></i></button>
+      </div>
+      <form id="emailForm" class="modal-body">
+        <div class="form-group">
+          <label for="currentEmail">Current Email</label>
+          <input type="email" id="currentEmail" placeholder="current@example.com" required />
+        </div>
+        <div class="form-group">
+          <label for="newEmail">New Email</label>
+          <input type="email" id="newEmail" placeholder="new@example.com" required />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" data-close-modal="changeEmailModal">Cancel</button>
+          <button type="submit" class="btn-primary">Save Email</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- CHANGE PASSWORD MODAL -->
+  <div class="modal-backdrop" id="changePassModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Change Password</h3>
+        <button class="icon-close" data-close-modal="changePassModal" type="button"><i data-lucide="x"></i></button>
+      </div>
+      <form id="passwordForm" class="modal-body">
+        <div class="form-group">
+          <label for="currentPassword">Current Password</label>
+          <input type="password" id="currentPassword" placeholder="Enter current password" required />
+        </div>
+        <div class="form-group">
+          <label for="newPassword">New Password</label>
+          <input type="password" id="newPassword" placeholder="Enter new password" required />
+        </div>
+        <div class="form-group">
+          <label for="confirmPassword">Confirm New Password</label>
+          <input type="password" id="confirmPassword" placeholder="Confirm new password" required />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" data-close-modal="changePassModal">Cancel</button>
+          <button type="submit" class="btn-primary">Save Password</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- EDIT PROFILE MODAL -->
+  <div class="modal-backdrop" id="editProfileModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Edit Profile</h3>
+        <button class="icon-close" data-close-modal="editProfileModal" type="button"><i data-lucide="x"></i></button>
+      </div>
+      <form id="editProfileForm" class="modal-body">
+        <div class="form-group">
+          <label for="editAvatarInput">Profile Picture</label>
+          <input type="file" id="editAvatarInput" accept="image/*" />
+        </div>
+        <div class="form-group">
+          <label for="editUsernameInput">Username</label>
+          <input type="text" id="editUsernameInput" placeholder="Your username" required />
+        </div>
+        <div class="form-group">
+          <label for="editBioInput">Bio</label>
+          <textarea id="editBioInput" rows="3" placeholder="Tell the community about yourself..."></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" data-close-modal="editProfileModal">Cancel</button>
+          <button type="submit" class="btn-primary">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- CREATE / RENAME COLLECTION MODAL -->
+  <div class="modal-backdrop" id="collectionModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="collectionModalTitle">Create Collection</h3>
+        <button class="icon-close" data-close-modal="collectionModal" type="button"><i data-lucide="x"></i></button>
+      </div>
+      <form id="collectionModalForm" class="modal-body">
+        <div class="form-group">
+          <label for="collectionModalName">Collection Name</label>
+          <input type="text" id="collectionModalName" placeholder="e.g., Best Minecraft Gear" required />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" data-close-modal="collectionModal">Cancel</button>
+          <button type="submit" class="btn-primary" id="collectionModalSubmit">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- SAVE TO COLLECTION PICKER MODAL -->
+  <div class="modal-backdrop" id="savePickerModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Save to Collection</h3>
+        <button class="icon-close" data-close-modal="savePickerModal" type="button"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-text" id="savePickerItemTitle">Choose a collection for this item:</p>
+        <div class="picker-list" id="savePickerList"></div>
+        <form id="quickCreateColForm" class="inline-form" style="margin-top: 14px;">
+          <input type="text" id="quickColName" placeholder="Or create new collection..." required />
+          <button type="submit" class="btn-primary">Add</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- UPLOAD MODAL -->
+  <div class="modal-backdrop" id="uploadModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="uploadModalTitle">Upload PNG</h3>
+        <button class="icon-close" data-close-modal="uploadModal" type="button"><i data-lucide="x"></i></button>
+      </div>
+      <form id="uploadForm" class="modal-body">
+        <div class="form-group">
+          <label for="uploadTitle">Title</label>
+          <input type="text" id="uploadTitle" placeholder="e.g., Diamond Sword Render" required />
+        </div>
+        <div class="form-group">
+          <label for="uploadFile">Select File</label>
+          <input type="file" id="uploadFile" accept="image/*" required />
+        </div>
+        <div class="preview-box" id="uploadPreviewBox">
+          <span id="previewPlaceholder">File preview will appear here</span>
+          <img id="uploadPreviewImg" alt="Preview" />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" data-close-modal="uploadModal">Cancel</button>
+          <button type="submit" class="btn-primary">Upload Now</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- DELETE ACCOUNT MODAL -->
+  <div class="modal-backdrop" id="deleteModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Confirm Account Deletion</h3>
+        <button class="icon-close" data-close-modal="deleteModal" type="button"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-text">
+          Are you sure you want to delete your account? All your posts, collections, and settings will be permanently removed.
+        </p>
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" data-close-modal="deleteModal">Cancel</button>
+          <button type="button" class="btn-danger" id="confirmDeleteBtn">Yes, Delete Account</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div class="toast" id="toast"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
