@@ -1,15 +1,59 @@
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics.js";
+import {
+  getAuth,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  signOut,
+  onAuthStateChanged,
+  sendPasswordResetEmail,
+  updateEmail,
+  updatePassword,
+  deleteUser
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {
+  getFirestore,
+  doc,
+  setDoc,
+  getDoc,
+  updateDoc,
+  deleteDoc,
+  collection,
+  addDoc,
+  getDocs,
+  query,
+  where,
+  orderBy
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+// ==========================================
+// FIREBASE INIT
+// ==========================================
+const firebaseConfig = {
+  apiKey: "AIzaSyBfjZJPbDuH8Zay_kCufHherIGZQO-3h7s",
+  authDomain: "minecrafthangout.firebaseapp.com",
+  projectId: "minecrafthangout",
+  storageBucket: "minecrafthangout.firebasestorage.app",
+  messagingSenderId: "562545041004",
+  appId: "1:562545041004:web:aaac70c33a5edd64530249",
+  measurementId: "G-R6KRHR54SH"
+};
+
+const app = initializeApp(firebaseConfig);
+const analytics = getAnalytics(app);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
 lucide.createIcons();
 
 // ==========================================
 // GLOBAL STATE
 // ==========================================
-let authToken = localStorage.getItem("mh_token") || null;
 let currentUser = null;
 let pendingAction = null;
 let currentMediaFilter = "all";
 let editingCollectionId = null;
 let pickerTargetItem = null;
-let forgotTargetIdentifier = "";
 let pendingAvatarDataUrl = null;
 
 const sampleProducts = [
@@ -18,11 +62,13 @@ const sampleProducts = [
   { id: "prod-3", type: "Product", title: "Diamond Sword Plush Toy", subtitle: "Collectible Gear", url: "#" },
 ];
 
-let mediaItems = [
+const defaultMedia = [
   { id: "png-1", type: "PNG", title: "Diamond Sword Transparent PNG", thumb: "" },
   { id: "wall-1", type: "Wallpaper", title: "Nether Portal 4K Wallpaper", thumb: "" },
   { id: "png-2", type: "PNG", title: "Creeper Face Icon PNG", thumb: "" },
 ];
+
+let mediaItems = [...defaultMedia];
 
 // ==========================================
 // HELPERS
@@ -37,14 +83,6 @@ function showToast(message) {
   toastTimer = setTimeout(() => toastEl.classList.remove("show"), 3000);
 }
 
-async function apiFetch(url, options = {}) {
-  const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
-  if (authToken) headers["Authorization"] = `Bearer ${authToken}`;
-  const res = await fetch(url, { ...options, headers });
-  const data = await res.json().catch(() => ({}));
-  return { ok: res.ok, status: res.status, data };
-}
-
 function openModal(id) {
   document.getElementById(id).classList.add("open");
 }
@@ -56,6 +94,16 @@ function closeModal(id) {
 document.querySelectorAll("[data-close-modal]").forEach((btn) => {
   btn.addEventListener("click", () => closeModal(btn.dataset.closeModal));
 });
+
+function showBoxMsg(el, text, type) {
+  el.textContent = text;
+  el.className = `status-msg ${type}`;
+  el.classList.remove("hidden");
+}
+
+function makeId() {
+  return crypto.randomUUID ? crypto.randomUUID() : `id-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
 
 // ==========================================
 // BRAND REFRESH & SIDEBAR
@@ -138,7 +186,7 @@ document.getElementById("profileMenuBtn").addEventListener("click", (e) => {
 document.addEventListener("click", () => dropdowns.forEach((d) => d.classList.remove("open")));
 
 // ==========================================
-// AUTH MODAL + FORGOT PASSWORD
+// AUTH MODAL + FORGOT PASSWORD (FIREBASE)
 // ==========================================
 const authModal = document.getElementById("authModal");
 const authMainView = document.getElementById("authMainView");
@@ -196,12 +244,6 @@ document.getElementById("togglePassBtn").addEventListener("click", () => {
   passwordInput.type = passwordInput.type === "password" ? "text" : "password";
 });
 
-function showBoxMsg(el, text, type) {
-  el.textContent = text;
-  el.className = `status-msg ${type}`;
-  el.classList.remove("hidden");
-}
-
 function setAuthMode(mode) {
   authMode = mode;
   statusMsg.classList.add("hidden");
@@ -237,21 +279,24 @@ function setAuthMode(mode) {
 modeTabs.forEach((tab) => tab.addEventListener("click", () => setAuthMode(tab.dataset.mode)));
 document.getElementById("quickSwitchBtn").addEventListener("click", () => setAuthMode("signup"));
 
-// Forgot Password View Toggle
+async function resolveEmail(identifier) {
+  const clean = identifier.trim();
+  if (clean.includes("@")) return clean.toLowerCase();
+  const q = query(collection(db, "users"), where("usernameLower", "==", clean.toLowerCase()));
+  const snap = await getDocs(q);
+  if (snap.empty) return null;
+  return snap.docs[0].data().email;
+}
+
+// Forgot Password
 const forgotRequestForm = document.getElementById("forgotRequestForm");
-const forgotConfirmForm = document.getElementById("forgotConfirmForm");
 const forgotStatusMsg = document.getElementById("forgotStatusMsg");
-const resetConfirmMsg = document.getElementById("resetConfirmMsg");
 
 document.getElementById("openForgotBtn").addEventListener("click", () => {
   authMainView.classList.add("hidden");
   forgotView.classList.remove("hidden");
-  forgotRequestForm.classList.remove("hidden");
-  forgotConfirmForm.classList.add("hidden");
   forgotStatusMsg.classList.add("hidden");
-  resetConfirmMsg.classList.add("hidden");
   forgotRequestForm.reset();
-  forgotConfirmForm.reset();
 });
 
 document.getElementById("backToSignInBtn").addEventListener("click", () => {
@@ -262,38 +307,20 @@ document.getElementById("backToSignInBtn").addEventListener("click", () => {
 forgotRequestForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   forgotStatusMsg.classList.add("hidden");
-  forgotTargetIdentifier = document.getElementById("forgotIdentifier").value.trim();
+  const identifier = document.getElementById("forgotIdentifier").value.trim();
 
-  const { ok, data } = await apiFetch("/api/forgot-password", {
-    method: "POST",
-    body: JSON.stringify({ identifier: forgotTargetIdentifier }),
-  });
+  try {
+    const email = await resolveEmail(identifier);
+    if (!email) return showBoxMsg(forgotStatusMsg, "Account not found.", "error");
 
-  if (!ok) {
-    showBoxMsg(forgotStatusMsg, data.message || "Account not found.", "error");
-  } else {
-    forgotRequestForm.classList.add("hidden");
-    forgotConfirmForm.classList.remove("hidden");
-    showBoxMsg(resetConfirmMsg, `Reset code: ${data.demoCode} (Enter below to reset password)`, "success");
-  }
-});
+    const q = query(collection(db, "users"), where("email", "==", email));
+    const snap = await getDocs(q);
+    if (snap.empty) return showBoxMsg(forgotStatusMsg, "Account not found.", "error");
 
-forgotConfirmForm.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const code = document.getElementById("resetCodeInput").value.trim();
-  const newPassword = document.getElementById("resetNewPassword").value;
-
-  const { ok, data } = await apiFetch("/api/reset-password", {
-    method: "POST",
-    body: JSON.stringify({ identifier: forgotTargetIdentifier, code, newPassword }),
-  });
-
-  if (!ok) {
-    showBoxMsg(resetConfirmMsg, data.message || "Invalid code.", "error");
-  } else {
-    forgotView.classList.add("hidden");
-    authMainView.classList.remove("hidden");
-    showBoxMsg(statusMsg, "Password reset! You can now sign in.", "success");
+    await sendPasswordResetEmail(auth, email);
+    showBoxMsg(forgotStatusMsg, `Password reset link sent to ${email}. Check your inbox/spam!`, "success");
+  } catch (err) {
+    showBoxMsg(forgotStatusMsg, err.message || "Could not send reset email.", "error");
   }
 });
 
@@ -301,49 +328,111 @@ forgotConfirmForm.addEventListener("submit", async (e) => {
 document.getElementById("authForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   statusMsg.classList.add("hidden");
-
-  const endpoint = authMode === "signup" ? "/api/signup" : "/api/signin";
-  const payload =
-    authMode === "signup"
-      ? {
-          username: signupUsername.value.trim(),
-          email: identifierInput.value.trim(),
-          password: passwordInput.value,
-        }
-      : {
-          identifier: identifierInput.value.trim(),
-          password: passwordInput.value,
-        };
-
   submitBtn.disabled = true;
+
   try {
-    const { ok, data } = await apiFetch(endpoint, { method: "POST", body: JSON.stringify(payload) });
+    if (authMode === "signup") {
+      const username = signupUsername.value.trim();
+      const email = identifierInput.value.trim().toLowerCase();
+      const password = passwordInput.value;
 
-    if (!ok) {
-      showBoxMsg(statusMsg, data.message || "Authentication failed.", "error");
-    } else {
-      authToken = data.token;
-      currentUser = data.user;
-      localStorage.setItem("mh_token", authToken);
+      if (password.length < 6) {
+        showBoxMsg(statusMsg, "Password must be at least 6 characters.", "error");
+        return;
+      }
 
+      const q = query(collection(db, "users"), where("usernameLower", "==", username.toLowerCase()));
+      const existing = await getDocs(q);
+      if (!existing.empty) {
+        showBoxMsg(statusMsg, "Username is already taken.", "error");
+        return;
+      }
+
+      const cred = await createUserWithEmailAndPassword(auth, email, password);
+      const userData = {
+        id: cred.user.uid,
+        username,
+        usernameLower: username.toLowerCase(),
+        email,
+        provider: "email",
+        bio: "",
+        avatar: "",
+        collections: [{ id: makeId(), name: "Favorites", items: [] }],
+        createdAt: new Date().toISOString()
+      };
+
+      await setDoc(doc(db, "users", cred.user.uid), userData);
+      currentUser = userData;
       e.target.reset();
-      refreshAllUI();
 
       const actionToRun = pendingAction;
       closeAuthModal();
-      showToast(data.message);
-
+      refreshAllUI();
+      showToast(`Account created! Welcome, ${username}.`);
       if (typeof actionToRun === "function") actionToRun();
+    } else {
+      const identifier = identifierInput.value.trim();
+      const password = passwordInput.value;
+      const email = await resolveEmail(identifier);
+
+      if (!email) {
+        showBoxMsg(statusMsg, "Account not found.", "error");
+        return;
+      }
+
+      await signInWithEmailAndPassword(auth, email, password);
+      e.target.reset();
+
+      const actionToRun = pendingAction;
+      closeAuthModal();
+      showToast("Signed in successfully!");
+      if (typeof actionToRun === "function") setTimeout(() => actionToRun(), 300);
     }
-  } catch {
-    showBoxMsg(statusMsg, "Server unreachable. Make sure server.js is running.", "error");
+  } catch (err) {
+    const msg =
+      err.code === "auth/email-already-in-use"
+        ? "This email is already registered."
+        : err.code === "auth/invalid-credential" || err.code === "auth/wrong-password"
+        ? "Invalid email/username or password."
+        : err.message;
+    showBoxMsg(statusMsg, msg, "error");
   } finally {
     submitBtn.disabled = false;
   }
 });
 
 // ==========================================
-// AUTH UI & SESSION SYNC
+// FIREBASE SESSION LISTENER
+// ==========================================
+onAuthStateChanged(auth, async (fbUser) => {
+  await loadUploadsFromFirestore();
+
+  if (fbUser) {
+    const snap = await getDoc(doc(db, "users", fbUser.uid));
+    if (snap.exists()) {
+      currentUser = snap.data();
+    } else {
+      currentUser = {
+        id: fbUser.uid,
+        username: fbUser.email.split("@")[0],
+        usernameLower: fbUser.email.split("@")[0].toLowerCase(),
+        email: fbUser.email,
+        provider: "email",
+        bio: "",
+        avatar: "",
+        collections: [{ id: makeId(), name: "Favorites", items: [] }]
+      };
+      await setDoc(doc(db, "users", fbUser.uid), currentUser);
+    }
+  } else {
+    currentUser = null;
+  }
+
+  refreshAllUI();
+});
+
+// ==========================================
+// AUTH UI & NAVIGATION HANDLERS
 // ==========================================
 function updateAuthUI() {
   const signedIn = Boolean(currentUser);
@@ -362,7 +451,6 @@ function updateAuthUI() {
     profileMenuLabel.textContent = "Profile";
   }
 
-  // Update Settings -> Manage Account info
   const emailDisplay = document.getElementById("settingsEmailDisplay");
   const providerText = document.getElementById("providerText");
   const settingsSignInBtn = document.getElementById("settingsSignInBtn");
@@ -411,32 +499,14 @@ document.getElementById("openProfileBtn").addEventListener("click", () => {
 });
 
 logoutBtn.addEventListener("click", async () => {
-  if (authToken) await apiFetch("/api/logout", { method: "POST" }).catch(() => {});
-  authToken = null;
+  await signOut(auth);
   currentUser = null;
-  localStorage.removeItem("mh_token");
-
   refreshAllUI();
   if (document.getElementById("section-profile").classList.contains("active")) {
     switchSection("home");
   }
   showToast("Logged out successfully.");
 });
-
-async function restoreSession() {
-  await loadUploadsFromServer();
-
-  if (authToken) {
-    const { ok, data } = await apiFetch("/api/me");
-    if (ok && data.user) {
-      currentUser = data.user;
-    } else {
-      authToken = null;
-      localStorage.removeItem("mh_token");
-    }
-  }
-  refreshAllUI();
-}
 
 // ==========================================
 // PROFILE PAGE & EDIT PROFILE
@@ -500,27 +570,41 @@ document.getElementById("editAvatarInput").addEventListener("change", (e) => {
 
 document.getElementById("editProfileForm").addEventListener("submit", async (e) => {
   e.preventDefault();
+  if (!currentUser) return;
+
   const username = document.getElementById("editUsernameInput").value.trim();
   const bio = document.getElementById("editBioInput").value.trim();
 
-  const { ok, data } = await apiFetch("/api/profile", {
-    method: "PUT",
-    body: JSON.stringify({ username, bio, avatar: pendingAvatarDataUrl }),
-  });
+  try {
+    await updateDoc(doc(db, "users", currentUser.id), {
+      username,
+      usernameLower: username.toLowerCase(),
+      bio,
+      avatar: pendingAvatarDataUrl || ""
+    });
+    currentUser.username = username;
+    currentUser.usernameLower = username.toLowerCase();
+    currentUser.bio = bio;
+    currentUser.avatar = pendingAvatarDataUrl || "";
 
-  if (ok) {
-    currentUser = data.user;
     closeModal("editProfileModal");
     refreshAllUI();
     showToast("Profile updated!");
-  } else {
-    showToast(data.message || "Could not update profile.");
+  } catch {
+    showToast("Could not update profile (image might be too large).");
   }
 });
 
 // ==========================================
-// COLLECTIONS & SAVE PICKER
+// COLLECTIONS & SAVE PICKER (FIRESTORE)
 // ==========================================
+async function saveCollectionsToFirestore() {
+  if (!currentUser) return;
+  await updateDoc(doc(db, "users", currentUser.id), {
+    collections: currentUser.collections
+  });
+}
+
 function isItemInAnyCollection(itemId) {
   if (!currentUser || !currentUser.collections) return false;
   return currentUser.collections.some((c) => (c.items || []).some((i) => i.id === itemId));
@@ -557,16 +641,19 @@ function renderSavePickerList() {
       <span>${alreadyIn ? "✓ Saved" : "+ Add"}</span>
     `;
     btn.addEventListener("click", async () => {
-      const { ok, data } = await apiFetch(`/api/collections/${col.id}/toggle-item`, {
-        method: "POST",
-        body: JSON.stringify({ item: pickerTargetItem }),
-      });
-      if (ok) {
-        currentUser.collections = data.collections;
-        renderSavePickerList();
-        refreshAllUI();
-        showToast(data.added ? `Added to "${col.name}"` : `Removed from "${col.name}"`);
+      col.items = col.items || [];
+      const idx = col.items.findIndex((i) => i.id === pickerTargetItem.id);
+      let added = false;
+      if (idx > -1) {
+        col.items.splice(idx, 1);
+      } else {
+        col.items.unshift(pickerTargetItem);
+        added = true;
       }
+      await saveCollectionsToFirestore();
+      renderSavePickerList();
+      refreshAllUI();
+      showToast(added ? `Added to "${col.name}"` : `Removed from "${col.name}"`);
     });
     list.appendChild(btn);
   });
@@ -576,21 +663,16 @@ document.getElementById("quickCreateColForm").addEventListener("submit", async (
   e.preventDefault();
   const input = document.getElementById("quickColName");
   const name = input.value.trim();
-  if (!name) return;
+  if (!name || !currentUser) return;
 
-  const { ok, data } = await apiFetch("/api/collections", {
-    method: "POST",
-    body: JSON.stringify({ name }),
-  });
-  if (ok) {
-    currentUser.collections = data.collections;
-    input.value = "";
-    renderSavePickerList();
-    refreshAllUI();
-  }
+  currentUser.collections = currentUser.collections || [];
+  currentUser.collections.unshift({ id: makeId(), name, items: [] });
+  await saveCollectionsToFirestore();
+  input.value = "";
+  renderSavePickerList();
+  refreshAllUI();
 });
 
-// Collections Page
 document.getElementById("openCreateColBtn").addEventListener("click", () => {
   if (!currentUser) return openAuthModal("Sign in to create collections.");
   editingCollectionId = null;
@@ -602,20 +684,20 @@ document.getElementById("openCreateColBtn").addEventListener("click", () => {
 document.getElementById("collectionModalForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const name = document.getElementById("collectionModalName").value.trim();
-  if (!name) return;
+  if (!name || !currentUser) return;
 
-  const url = editingCollectionId ? `/api/collections/${editingCollectionId}` : "/api/collections";
-  const method = editingCollectionId ? "PUT" : "POST";
-
-  const { ok, data } = await apiFetch(url, { method, body: JSON.stringify({ name }) });
-  if (ok) {
-    currentUser.collections = data.collections;
-    closeModal("collectionModal");
-    refreshAllUI();
-    showToast(editingCollectionId ? "Collection renamed!" : `Collection "${name}" created!`);
+  currentUser.collections = currentUser.collections || [];
+  if (editingCollectionId) {
+    const col = currentUser.collections.find((c) => c.id === editingCollectionId);
+    if (col) col.name = name;
   } else {
-    showToast(data.message || "Action failed.");
+    currentUser.collections.unshift({ id: makeId(), name, items: [] });
   }
+
+  await saveCollectionsToFirestore();
+  closeModal("collectionModal");
+  refreshAllUI();
+  showToast(editingCollectionId ? "Collection renamed!" : `Collection "${name}" created!`);
 });
 
 function renderCollectionsPage() {
@@ -658,12 +740,10 @@ function renderCollectionsPage() {
     });
 
     header.querySelector(".delete-btn").addEventListener("click", async () => {
-      const { ok, data } = await apiFetch(`/api/collections/${col.id}`, { method: "DELETE" });
-      if (ok) {
-        currentUser.collections = data.collections;
-        refreshAllUI();
-        showToast("Collection deleted.");
-      }
+      currentUser.collections = currentUser.collections.filter((c) => c.id !== col.id);
+      await saveCollectionsToFirestore();
+      refreshAllUI();
+      showToast("Collection deleted.");
     });
 
     const grid = document.createElement("div");
@@ -750,7 +830,7 @@ document.querySelectorAll(".filter-tab").forEach((tab) => {
 });
 
 // ==========================================
-// UPLOAD MODAL (TOPBAR ONLY)
+// UPLOAD MODAL (FIRESTORE)
 // ==========================================
 const uploadForm = document.getElementById("uploadForm");
 const uploadTitleInput = document.getElementById("uploadTitle");
@@ -802,41 +882,44 @@ uploadFileInput.addEventListener("change", (e) => {
   }
 });
 
-async function loadUploadsFromServer() {
+async function loadUploadsFromFirestore() {
   try {
-    const { ok, data } = await apiFetch("/api/uploads");
-    if (ok && Array.isArray(data.uploads)) {
-      const serverIds = new Set(data.uploads.map((u) => u.id));
-      const baseDefaults = mediaItems.filter((m) => !serverIds.has(m.id));
-      mediaItems = [...data.uploads, ...baseDefaults];
-    }
+    const q = query(collection(db, "uploads"), orderBy("createdAt", "desc"));
+    const snap = await getDocs(q);
+    const serverUploads = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    mediaItems = [...serverUploads, ...defaultMedia];
   } catch {
-    // offline fallback
+    mediaItems = [...defaultMedia];
   }
 }
 
 uploadForm.addEventListener("submit", async (e) => {
   e.preventDefault();
+  if (!currentUser) return;
   const title = uploadTitleInput.value.trim();
 
-  const { ok, data } = await apiFetch("/api/uploads", {
-    method: "POST",
-    body: JSON.stringify({ type: currentUploadType, title, thumb: currentFileDataUrl }),
-  });
-
-  if (ok && data.upload) {
-    mediaItems.unshift(data.upload);
+  try {
+    const newUpload = {
+      type: currentUploadType,
+      title,
+      thumb: currentFileDataUrl || "",
+      authorId: currentUser.id,
+      author: currentUser.username,
+      createdAt: new Date().toISOString()
+    };
+    const docRef = await addDoc(collection(db, "uploads"), newUpload);
+    mediaItems.unshift({ id: docRef.id, ...newUpload });
     closeModal("uploadModal");
     refreshAllUI();
     switchSection("pngs");
     showToast(`${currentUploadType} "${title}" uploaded!`);
-  } else {
-    showToast(data.message || "Upload failed.");
+  } catch {
+    showToast("Upload failed (keep image under 700KB for Firestore).");
   }
 });
 
 // ==========================================
-// SETTINGS: TABS, APPEARANCE, LANGUAGE, MANAGE ACCOUNT MODALS
+// SETTINGS: TABS, APPEARANCE, LANGUAGE, MANAGE ACCOUNT
 // ==========================================
 const settingsTabs = document.querySelectorAll(".settings-tab");
 const settingsPanels = document.querySelectorAll(".settings-panel");
@@ -849,7 +932,6 @@ settingsTabs.forEach((tab) => {
   });
 });
 
-// Change Email & Change Password Modal Triggers
 document.getElementById("openChangeEmailBtn").addEventListener("click", () => {
   if (!currentUser) return openAuthModal("Sign in to change your email.");
   document.getElementById("emailForm").reset();
@@ -864,64 +946,52 @@ document.getElementById("openChangePassBtn").addEventListener("click", () => {
 
 document.getElementById("emailForm").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const currentEmail = document.getElementById("currentEmail").value.trim();
-  const newEmail = document.getElementById("newEmail").value.trim();
-
-  const { ok, data } = await apiFetch("/api/account/email", {
-    method: "PUT",
-    body: JSON.stringify({ currentEmail, newEmail }),
-  });
-
-  if (ok) {
-    currentUser.email = data.email;
+  const newEmail = document.getElementById("newEmail").value.trim().toLowerCase();
+  try {
+    await updateEmail(auth.currentUser, newEmail);
+    await updateDoc(doc(db, "users", currentUser.id), { email: newEmail });
+    currentUser.email = newEmail;
     closeModal("changeEmailModal");
     refreshAllUI();
-    showToast("Email updated successfully!");
-  } else {
-    showToast(data.message || "Failed to update email.");
+    showToast("Email updated!");
+  } catch (err) {
+    showToast(err.code === "auth/requires-recent-login" ? "Please sign out and sign in again to change email." : err.message);
   }
 });
 
 document.getElementById("passwordForm").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const currentPassword = document.getElementById("currentPassword").value;
   const newPassword = document.getElementById("newPassword").value;
   const confirmPassword = document.getElementById("confirmPassword").value;
-
   if (newPassword !== confirmPassword) return showToast("New passwords do not match!");
 
-  const { ok, data } = await apiFetch("/api/account/password", {
-    method: "PUT",
-    body: JSON.stringify({ currentPassword, newPassword }),
-  });
-
-  if (ok) {
+  try {
+    await updatePassword(auth.currentUser, newPassword);
     closeModal("changePassModal");
-    showToast("Password updated successfully!");
-  } else {
-    showToast(data.message || "Failed to update password.");
+    showToast("Password updated!");
+  } catch (err) {
+    showToast(err.code === "auth/requires-recent-login" ? "Please sign out and sign in again to change password." : err.message);
   }
 });
 
-// Delete Account
 document.getElementById("openDeleteModalBtn").addEventListener("click", () => {
   if (!currentUser) return openAuthModal("Sign in to manage your account.");
   openModal("deleteModal");
 });
 
 document.getElementById("confirmDeleteBtn").addEventListener("click", async () => {
-  const { ok, data } = await apiFetch("/api/account", { method: "DELETE" });
-  closeModal("deleteModal");
-
-  if (ok) {
-    authToken = null;
+  try {
+    const uid = currentUser.id;
+    await deleteDoc(doc(db, "users", uid));
+    await deleteUser(auth.currentUser);
+    closeModal("deleteModal");
     currentUser = null;
-    localStorage.removeItem("mh_token");
     refreshAllUI();
     switchSection("home");
     showToast("Your account has been permanently deleted.");
-  } else {
-    showToast(data.message || "Could not delete account.");
+  } catch (err) {
+    closeModal("deleteModal");
+    showToast(err.code === "auth/requires-recent-login" ? "Please sign out and sign in again before deleting account." : err.message);
   }
 });
 
@@ -981,6 +1051,3 @@ document.querySelectorAll(".lang-option").forEach((option) => {
     showToast(`Language set to ${option.querySelector("strong").textContent}`);
   });
 });
-
-// Init
-restoreSession();
