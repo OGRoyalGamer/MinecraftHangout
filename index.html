@@ -11,10 +11,10 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <!-- TOP NAVBAR -->
+  <!-- TOP NAVBAR (FIXED FOR PC & MOBILE) -->
   <header class="topbar">
     <div class="topbar-left">
-      <button class="menu-toggle-btn" id="menuToggleBtn" type="button" title="Toggle Menu (Ctrl + B)" aria-label="Toggle Menu">
+      <button class="menu-toggle-btn" id="menuToggleBtn" type="button" title="Toggle Menu" aria-label="Toggle Menu">
         <i data-lucide="menu"></i>
       </button>
 
@@ -84,9 +84,9 @@
         <i data-lucide="home"></i>
         <span>Home</span>
       </button>
-      <button class="nav-item" data-section="products">
-        <i data-lucide="shopping-bag"></i>
-        <span>Products</span>
+      <button class="nav-item" data-section="mods">
+        <i data-lucide="blocks"></i>
+        <span>Mods</span>
       </button>
       <button class="nav-item" data-section="pngs">
         <i data-lucide="layers"></i>
@@ -101,43 +101,31 @@
         <span>Settings</span>
       </button>
     </nav>
-
-    <div class="sidebar-footer">
-      <span>Toggle Menu</span>
-      <kbd>Ctrl + B</kbd>
-    </div>
   </aside>
 
   <!-- MAIN LAYOUT -->
   <div class="app-shell">
     <main class="main-content">
-      <!-- 1. HOME SECTION (BLANK AS REQUESTED) -->
+      <!-- 1. HOME SECTION -->
       <section class="page-section active" id="section-home">
         <!-- HOME SECTION CONTENT GOES HERE -->
       </section>
 
-      <!-- 2. PRODUCTS SECTION -->
-      <section class="page-section" id="section-products">
+      <!-- 2. MODS SECTION -->
+      <section class="page-section" id="section-mods">
         <div class="section-header">
-          <h1>Products</h1>
-          <p>Curated Minecraft gear and affiliate picks. (Affiliate Disclosure: We may earn a commission from links below.)</p>
+          <h1>Mods</h1>
+          <p>Download curated Minecraft mods. (Disclosure: Some download links may earn us a small commission.)</p>
         </div>
-        <div class="cards-grid" id="productsGrid"></div>
+        <div class="cards-grid" id="modsGrid"></div>
       </section>
 
-      <!-- 3. MINECRAFT PNGS & WALLPAPERS SECTION -->
+      <!-- 3. MINECRAFT PNGS SECTION (ONLY PNGS) -->
       <section class="page-section" id="section-pngs">
         <div class="section-header">
-          <h1>Minecraft PNGs & Wallpapers</h1>
-          <p>Transparent renders, wallpapers, and community uploads.</p>
+          <h1>Minecraft PNGs</h1>
+          <p>Transparent renders, icons, and community PNG uploads.</p>
         </div>
-
-        <div class="filter-tabs">
-          <button class="filter-tab active" data-media-filter="all">All</button>
-          <button class="filter-tab" data-media-filter="PNG">PNGs</button>
-          <button class="filter-tab" data-media-filter="Wallpaper">Wallpapers</button>
-        </div>
-
         <div class="cards-grid" id="pngGrid"></div>
       </section>
 
@@ -146,14 +134,13 @@
         <div class="section-header row-between">
           <div>
             <h1>Collections</h1>
-            <p>Organize your favorite Minecraft products, PNGs, and wallpapers.</p>
+            <p>Organize your favorite Minecraft mods and PNGs.</p>
           </div>
           <button class="btn-primary" id="openCreateColBtn" type="button">
             <i data-lucide="folder-plus"></i>
             <span>Create Collection</span>
           </button>
         </div>
-
         <div id="collectionsContainer"></div>
       </section>
 
@@ -165,7 +152,8 @@
               <i data-lucide="user"></i>
             </div>
             <div class="profile-hero-info">
-              <h1 id="profileUsername">Guest</h1>
+              <h1 id="profileDisplayName">Guest</h1>
+              <div class="profile-username-tag" id="profileUsernameTag">@guest</div>
               <p class="profile-bio" id="profileBio">No bio added yet.</p>
               <div class="profile-stats">
                 <span id="profilePostCount">0 Posts</span>
@@ -328,6 +316,28 @@
     </main>
   </div>
 
+  <!-- LOGOUT CONFIRMATION MODAL -->
+  <div class="modal-backdrop" id="logoutModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Confirm Logout</h3>
+        <button class="icon-close" data-close-modal="logoutModal" type="button"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-text">
+          Are you sure you want to log out of your MinecraftHangout account? Your saved collections and posts will stay safe until you sign in again.
+        </p>
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" data-close-modal="logoutModal">Cancel</button>
+          <button type="button" class="btn-danger" id="confirmLogoutBtn">
+            <i data-lucide="log-out"></i>
+            <span>Yes, Logout</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- SIGN IN / SIGN UP / FORGOT PASSWORD MODAL -->
   <div class="modal-backdrop" id="authModal">
     <div class="auth-card modal-auth">
@@ -481,7 +491,7 @@
     </div>
   </div>
 
-  <!-- EDIT PROFILE MODAL -->
+  <!-- EDIT PROFILE MODAL (NAME ABOVE USERNAME) -->
   <div class="modal-backdrop" id="editProfileModal">
     <div class="modal">
       <div class="modal-header">
@@ -492,6 +502,10 @@
         <div class="form-group">
           <label for="editAvatarInput">Profile Picture</label>
           <input type="file" id="editAvatarInput" accept="image/*" />
+        </div>
+        <div class="form-group">
+          <label for="editNameInput">Name</label>
+          <input type="text" id="editNameInput" placeholder="Your display name" required />
         </div>
         <div class="form-group">
           <label for="editUsernameInput">Username</label>
@@ -519,7 +533,7 @@
       <form id="collectionModalForm" class="modal-body">
         <div class="form-group">
           <label for="collectionModalName">Collection Name</label>
-          <input type="text" id="collectionModalName" placeholder="e.g., Best Minecraft Gear" required />
+          <input type="text" id="collectionModalName" placeholder="e.g., Best Minecraft Mods" required />
         </div>
         <div class="modal-footer">
           <button type="button" class="btn-secondary" data-close-modal="collectionModal">Cancel</button>
