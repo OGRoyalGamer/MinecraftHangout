@@ -116,7 +116,7 @@
         <!-- HOME SECTION CONTENT GOES HERE -->
       </section>
 
-      <!-- 2. PRODUCTS SECTION (NO UPLOAD BUTTON) -->
+      <!-- 2. PRODUCTS SECTION -->
       <section class="page-section" id="section-products">
         <div class="section-header">
           <h1>Products</h1>
@@ -125,7 +125,7 @@
         <div class="cards-grid" id="productsGrid"></div>
       </section>
 
-      <!-- 3. MINECRAFT PNGS & WALLPAPERS SECTION (NO UPLOAD BUTTON) -->
+      <!-- 3. MINECRAFT PNGS & WALLPAPERS SECTION -->
       <section class="page-section" id="section-pngs">
         <div class="section-header">
           <h1>Minecraft PNGs & Wallpapers</h1>
@@ -210,12 +210,11 @@
           </div>
 
           <div class="settings-content">
-            <!-- MANAGE ACCOUNT PANEL (1ST TAB) -->
+            <!-- MANAGE ACCOUNT PANEL -->
             <div class="settings-panel active" id="panel-manage-account">
               <h2>Manage Account</h2>
               <p class="panel-desc">View your connected login method and update your account credentials.</p>
 
-              <!-- Signed-in Account Info -->
               <div class="account-info-card" id="accountInfoCard">
                 <div class="account-info-left">
                   <div class="provider-badge" id="providerBadge">
@@ -227,7 +226,6 @@
                 <button type="button" class="btn-primary hidden" id="settingsSignInBtn">Sign In</button>
               </div>
 
-              <!-- Email Row -->
               <div class="manage-row">
                 <div>
                   <h4>Email Address</h4>
@@ -236,7 +234,6 @@
                 <button type="button" class="btn-secondary" id="openChangeEmailBtn">Change</button>
               </div>
 
-              <!-- Password Row -->
               <div class="manage-row">
                 <div>
                   <h4>Password</h4>
@@ -245,7 +242,6 @@
                 <button type="button" class="btn-secondary" id="openChangePassBtn">Change</button>
               </div>
 
-              <!-- Account Deletion -->
               <div class="danger-card">
                 <div>
                   <h3>Delete Account</h3>
@@ -339,7 +335,6 @@
         <i data-lucide="x"></i>
       </button>
 
-      <!-- MAIN AUTH VIEW (SIGN IN / SIGN UP) -->
       <div id="authMainView">
         <div class="auth-header">
           <h1 id="authHeading">Sign In To Minecraft <span>Hangout</span></h1>
@@ -417,11 +412,10 @@
         </div>
       </div>
 
-      <!-- FORGOT PASSWORD VIEW -->
       <div id="forgotView" class="hidden">
         <div class="auth-header">
           <h1>Reset <span>Password</span></h1>
-          <p>Enter your registered email or username to receive a reset code.</p>
+          <p>Enter your registered email or username to receive a password reset link.</p>
         </div>
 
         <form id="forgotRequestForm" class="auth-form">
@@ -431,24 +425,8 @@
           </div>
           <div class="status-msg hidden" id="forgotStatusMsg"></div>
           <button type="submit" class="btn-submit" id="sendResetCodeBtn">
-            <span>Send Reset Code</span>
+            <span>Send Reset Link</span>
             <i data-lucide="send"></i>
-          </button>
-        </form>
-
-        <form id="forgotConfirmForm" class="auth-form hidden">
-          <div class="input-group">
-            <i data-lucide="hash" class="input-icon"></i>
-            <input type="text" id="resetCodeInput" placeholder="Enter 6-digit code" required />
-          </div>
-          <div class="input-group">
-            <i data-lucide="key-round" class="input-icon"></i>
-            <input type="password" id="resetNewPassword" placeholder="New password (min 6 chars)" required />
-          </div>
-          <div class="status-msg hidden" id="resetConfirmMsg"></div>
-          <button type="submit" class="btn-submit">
-            <span>Update Password</span>
-            <i data-lucide="check"></i>
           </button>
         </form>
 
@@ -467,10 +445,6 @@
         <button class="icon-close" data-close-modal="changeEmailModal" type="button"><i data-lucide="x"></i></button>
       </div>
       <form id="emailForm" class="modal-body">
-        <div class="form-group">
-          <label for="currentEmail">Current Email</label>
-          <input type="email" id="currentEmail" placeholder="current@example.com" required />
-        </div>
         <div class="form-group">
           <label for="newEmail">New Email</label>
           <input type="email" id="newEmail" placeholder="new@example.com" required />
@@ -492,12 +466,8 @@
       </div>
       <form id="passwordForm" class="modal-body">
         <div class="form-group">
-          <label for="currentPassword">Current Password</label>
-          <input type="password" id="currentPassword" placeholder="Enter current password" required />
-        </div>
-        <div class="form-group">
           <label for="newPassword">New Password</label>
-          <input type="password" id="newPassword" placeholder="Enter new password" required />
+          <input type="password" id="newPassword" placeholder="Enter new password (min 6 chars)" required />
         </div>
         <div class="form-group">
           <label for="confirmPassword">Confirm New Password</label>
@@ -627,6 +597,6 @@
   <!-- TOAST NOTIFICATION -->
   <div class="toast" id="toast"></div>
 
-  <script src="script.js"></script>
+  <script type="module" src="script.js"></script>
 </body>
 </html>
