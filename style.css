@@ -59,7 +59,7 @@ body {
   display: none !important;
 }
 
-/* TOPBAR */
+/* FIXED TOPBAR (FIXES SIDEBAR GAP ON SCROLL) */
 .topbar {
   height: var(--topbar-height);
   width: 100%;
@@ -70,8 +70,10 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  position: sticky;
+  position: fixed;
   top: 0;
+  left: 0;
+  right: 0;
   z-index: 120;
 }
 
@@ -321,7 +323,6 @@ body.sidebar-open .menu-toggle-btn {
   padding: 18px 14px;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
   transform: translateX(-100%);
   transition: transform 0.26s cubic-bezier(0.4, 0, 0.2, 1);
   z-index: 110;
@@ -381,30 +382,11 @@ body.sidebar-open .sidebar {
   color: var(--accent);
 }
 
-.sidebar-footer {
-  padding-top: 14px;
-  border-top: 1px solid var(--border);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 0.8rem;
-  color: var(--text-muted);
-}
-
-.sidebar-footer kbd {
-  background: var(--bg-elevated);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 3px 7px;
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: var(--text-main);
-}
-
 /* MAIN SHELL & CENTERED CONTENT */
 .app-shell {
   width: 100%;
-  min-height: calc(100vh - var(--topbar-height));
+  min-height: 100vh;
+  padding-top: var(--topbar-height);
   padding-left: 0;
   transition: padding-left 0.26s cubic-bezier(0.4, 0, 0.2, 1);
 }
@@ -459,31 +441,6 @@ body.sidebar-open .sidebar {
   margin-bottom: 16px;
 }
 
-/* FILTER TABS */
-.filter-tabs {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 20px;
-  flex-wrap: wrap;
-}
-
-.filter-tab {
-  border: 1px solid var(--border);
-  background: var(--bg-surface);
-  color: var(--text-muted);
-  padding: 8px 14px;
-  border-radius: 9px;
-  font-size: 0.86rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.filter-tab.active {
-  background: var(--accent-soft);
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
 /* CARDS GRID */
 .cards-grid {
   display: grid;
@@ -515,21 +472,10 @@ body.sidebar-open .sidebar {
   padding: 12px;
 }
 
-.item-thumb.wallpaper-thumb {
-  background: var(--bg-elevated);
-  padding: 0;
-}
-
 .item-thumb img {
   max-width: 100%;
   max-height: 100%;
   object-fit: contain;
-}
-
-.item-thumb.wallpaper-thumb img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
 }
 
 .thumb-placeholder {
@@ -674,7 +620,14 @@ body.sidebar-open .sidebar {
 .profile-hero-info h1 {
   font-size: 1.55rem;
   font-weight: 800;
-  margin-bottom: 4px;
+  line-height: 1.2;
+}
+
+.profile-username-tag {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: 6px;
 }
 
 .profile-bio {
@@ -1664,10 +1617,6 @@ body.sidebar-open .sidebar {
   body.sidebar-open .sidebar-backdrop {
     opacity: 1;
     pointer-events: auto;
-  }
-
-  .sidebar-footer {
-    display: none;
   }
 
   .main-content {
