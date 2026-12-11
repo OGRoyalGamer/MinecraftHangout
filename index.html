@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <!-- TOP NAVBAR (FIXED FOR PC & MOBILE) -->
+  <!-- TOP NAVBAR -->
   <header class="topbar">
     <div class="topbar-left">
       <button class="menu-toggle-btn" id="menuToggleBtn" type="button" title="Toggle Menu" aria-label="Toggle Menu">
@@ -27,7 +27,7 @@
     </div>
 
     <div class="topbar-actions">
-      <!-- ONLY UPLOAD BUTTON ON THE WEBSITE -->
+      <!-- UPLOAD DROPDOWN -->
       <div class="dropdown" id="uploadDropdown">
         <button class="btn-upload" id="uploadMenuBtn" type="button">
           <i data-lucide="upload"></i>
@@ -77,7 +77,7 @@
   <!-- MOBILE SIDEBAR BACKDROP -->
   <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
 
-  <!-- LEFT SIDEBAR (CLOSED BY DEFAULT) -->
+  <!-- LEFT SIDEBAR -->
   <aside class="sidebar" id="sidebar">
     <nav class="nav-list">
       <button class="nav-item active" data-section="home">
@@ -100,6 +100,11 @@
         <i data-lucide="settings"></i>
         <span>Settings</span>
       </button>
+      <!-- ADMIN ONLY LINK (HIDDEN FOR NORMAL USERS) -->
+      <button class="nav-item admin-nav-item hidden" id="adminNavBtn" data-section="admin">
+        <i data-lucide="shield-alert"></i>
+        <span>Admin Panel</span>
+      </button>
     </nav>
   </aside>
 
@@ -120,7 +125,7 @@
         <div class="cards-grid" id="modsGrid"></div>
       </section>
 
-      <!-- 3. MINECRAFT PNGS SECTION (ONLY PNGS) -->
+      <!-- 3. MINECRAFT PNGS SECTION -->
       <section class="page-section" id="section-pngs">
         <div class="section-header">
           <h1>Minecraft PNGs</h1>
@@ -313,6 +318,111 @@
           </div>
         </div>
       </section>
+
+      <!-- 7. ADMIN PANEL SECTION (ADMIN ONLY) -->
+      <section class="page-section" id="section-admin">
+        <div class="section-header row-between">
+          <div>
+            <h1>Admin Panel</h1>
+            <p>Manage Mods and Minecraft PNGs in real time from PC or Mobile.</p>
+          </div>
+          <div class="live-status-pill">
+            <span class="live-dot"></span>
+            <span>Live Sync</span>
+            <span class="live-clock" id="adminLiveClock">--:--:--</span>
+          </div>
+        </div>
+
+        <!-- STATS CARDS -->
+        <div class="admin-stats-grid">
+          <div class="stat-card">
+            <div class="stat-icon"><i data-lucide="blocks"></i></div>
+            <div>
+              <div class="stat-label">Total Mods</div>
+              <div class="stat-value" id="statTotalMods">0</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon"><i data-lucide="layers"></i></div>
+            <div>
+              <div class="stat-label">Total PNGs</div>
+              <div class="stat-value" id="statTotalPngs">0</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon"><i data-lucide="users"></i></div>
+            <div>
+              <div class="stat-label">Registered Users</div>
+              <div class="stat-value" id="statTotalUsers">0</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ADD / EDIT FORM CARD -->
+        <div class="admin-card">
+          <div class="admin-card-header">
+            <h2 id="adminFormTitle">Add New Item</h2>
+            <button type="button" class="btn-secondary hidden" id="adminCancelEditBtn">Cancel Edit</button>
+          </div>
+
+          <form id="adminItemForm" class="admin-form">
+            <div class="admin-form-grid">
+              <div class="form-group">
+                <label for="adminItemType">Category</label>
+                <select id="adminItemType">
+                  <option value="Mod">Mod (with Download / LinkPays URL)</option>
+                  <option value="PNG">Minecraft PNG</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="adminItemTitle">Title</label>
+                <input type="text" id="adminItemTitle" placeholder="e.g., Sodium FPS Mod 1.21" required />
+              </div>
+            </div>
+
+            <div class="form-group" id="adminSubtitleGroup">
+              <label for="adminItemSubtitle">Short Description</label>
+              <input type="text" id="adminItemSubtitle" placeholder="e.g., Best FPS booster for Java Edition" />
+            </div>
+
+            <div class="form-group" id="adminUrlGroup">
+              <label for="adminItemUrl">Download / LinkPays URL</label>
+              <input type="url" id="adminItemUrl" placeholder="https://linkpays.in/..." />
+            </div>
+
+            <div class="admin-form-grid">
+              <div class="form-group">
+                <label for="adminThumbFile">Upload Image (Phone / PC, under 700KB)</label>
+                <input type="file" id="adminThumbFile" accept="image/*" />
+              </div>
+
+              <div class="form-group">
+                <label for="adminThumbUrl">Or Paste Image URL</label>
+                <input type="url" id="adminThumbUrl" placeholder="https://..." />
+              </div>
+            </div>
+
+            <button type="submit" class="btn-primary" id="adminSubmitBtn">
+              <i data-lucide="plus-circle"></i>
+              <span id="adminSubmitText">Publish Live</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- MANAGE PUBLISHED ITEMS -->
+        <div class="admin-card">
+          <div class="admin-card-header">
+            <h2>Manage Live Content</h2>
+            <div class="admin-tabs">
+              <button type="button" class="admin-tab active" data-admin-tab="mods">Mods</button>
+              <button type="button" class="admin-tab" data-admin-tab="pngs">PNGs</button>
+            </div>
+          </div>
+
+          <div class="cards-grid" id="adminManageGrid"></div>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -491,7 +601,7 @@
     </div>
   </div>
 
-  <!-- EDIT PROFILE MODAL (NAME ABOVE USERNAME) -->
+  <!-- EDIT PROFILE MODAL -->
   <div class="modal-backdrop" id="editProfileModal">
     <div class="modal">
       <div class="modal-header">
