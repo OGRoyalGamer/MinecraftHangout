@@ -51,24 +51,23 @@ lucide.createIcons();
 // ==========================================
 let currentUser = null;
 let pendingAction = null;
-let currentMediaFilter = "all";
 let editingCollectionId = null;
 let pickerTargetItem = null;
 let pendingAvatarDataUrl = null;
 
-const sampleProducts = [
-  { id: "prod-1", type: "Product", title: "Minecraft Torch Night Light", subtitle: "Official LED Wall Lamp", url: "#" },
-  { id: "prod-2", type: "Product", title: "Creeper Gaming Mousepad XL", subtitle: "Waterproof Desk Mat", url: "#" },
-  { id: "prod-3", type: "Product", title: "Diamond Sword Plush Toy", subtitle: "Collectible Gear", url: "#" },
+const sampleMods = [
+  { id: "mod-1", type: "Mod", title: "Sodium Performance Mod", subtitle: "Boosts FPS massively on Java Edition", url: "#" },
+  { id: "mod-2", type: "Mod", title: "Iris Shaders Pack", subtitle: "Run shaders smoothly with Sodium", url: "#" },
+  { id: "mod-3", type: "Mod", title: "Simple Voice Chat", subtitle: "Proximity voice chat for SMP servers", url: "#" },
 ];
 
-const defaultMedia = [
+const defaultPngs = [
   { id: "png-1", type: "PNG", title: "Diamond Sword Transparent PNG", thumb: "" },
-  { id: "wall-1", type: "Wallpaper", title: "Nether Portal 4K Wallpaper", thumb: "" },
   { id: "png-2", type: "PNG", title: "Creeper Face Icon PNG", thumb: "" },
+  { id: "png-3", type: "PNG", title: "Enchanted Golden Apple PNG", thumb: "" },
 ];
 
-let mediaItems = [...defaultMedia];
+let mediaItems = [...defaultPngs];
 
 // ==========================================
 // HELPERS
@@ -351,6 +350,7 @@ document.getElementById("authForm").addEventListener("submit", async (e) => {
       const cred = await createUserWithEmailAndPassword(auth, email, password);
       const userData = {
         id: cred.user.uid,
+        displayName: username,
         username,
         usernameLower: username.toLowerCase(),
         email,
@@ -412,10 +412,12 @@ onAuthStateChanged(auth, async (fbUser) => {
     if (snap.exists()) {
       currentUser = snap.data();
     } else {
+      const fallbackName = fbUser.email.split("@")[0];
       currentUser = {
         id: fbUser.uid,
-        username: fbUser.email.split("@")[0],
-        usernameLower: fbUser.email.split("@")[0].toLowerCase(),
+        displayName: fallbackName,
+        username: fallbackName,
+        usernameLower: fallbackName.toLowerCase(),
         email: fbUser.email,
         provider: "email",
         bio: "",
@@ -432,7 +434,7 @@ onAuthStateChanged(auth, async (fbUser) => {
 });
 
 // ==========================================
-// AUTH UI & NAVIGATION HANDLERS
+// AUTH UI & LOGOUT CONFIRMATION
 // ==========================================
 function updateAuthUI() {
   const signedIn = Boolean(currentUser);
@@ -440,11 +442,12 @@ function updateAuthUI() {
   logoutBtn.classList.toggle("hidden", !signedIn);
 
   if (signedIn) {
+    const shownName = currentUser.displayName || currentUser.username;
     profileMenuBtn.classList.add("signed-in");
     profileMenuBtn.innerHTML = currentUser.avatar
-      ? `<img src="${currentUser.avatar}" alt="${currentUser.username}" />`
-      : currentUser.username.charAt(0).toUpperCase();
-    profileMenuLabel.textContent = `Profile (${currentUser.username})`;
+      ? `<img src="${currentUser.avatar}" alt="${shownName}" />`
+      : shownName.charAt(0).toUpperCase();
+    profileMenuLabel.textContent = `Profile (${shownName})`;
   } else {
     profileMenuBtn.classList.remove("signed-in");
     profileMenuBtn.innerHTML = `<i data-lucide="user"></i>`;
@@ -476,8 +479,8 @@ function updateAuthUI() {
 
 function refreshAllUI() {
   updateAuthUI();
-  renderProducts();
-  renderMedia();
+  renderMods();
+  renderPngs();
   renderProfilePage();
   renderCollectionsPage();
   lucide.createIcons();
@@ -498,7 +501,14 @@ document.getElementById("openProfileBtn").addEventListener("click", () => {
   switchSection("profile");
 });
 
-logoutBtn.addEventListener("click", async () => {
+// Open Logout Confirmation Modal instead of logging out immediately
+logoutBtn.addEventListener("click", () => {
+  openModal("logoutModal");
+});
+
+// Confirmed Logout
+document.getElementById("confirmLogoutBtn").addEventListener("click", async () => {
+  closeModal("logoutModal");
   await signOut(auth);
   currentUser = null;
   refreshAllUI();
@@ -509,11 +519,12 @@ logoutBtn.addEventListener("click", async () => {
 });
 
 // ==========================================
-// PROFILE PAGE & EDIT PROFILE
+// PROFILE PAGE & EDIT PROFILE (NAME + USERNAME)
 // ==========================================
 function renderProfilePage() {
   const avatarLg = document.getElementById("profileAvatarLg");
-  const usernameEl = document.getElementById("profileUsername");
+  const displayNameEl = document.getElementById("profileDisplayName");
+  const usernameTagEl = document.getElementById("profileUsernameTag");
   const bioEl = document.getElementById("profileBio");
   const postCountEl = document.getElementById("profilePostCount");
   const colCountEl = document.getElementById("profileColCount");
@@ -521,7 +532,8 @@ function renderProfilePage() {
 
   if (!currentUser) {
     avatarLg.innerHTML = `<i data-lucide="user"></i>`;
-    usernameEl.textContent = "Guest";
+    displayNameEl.textContent = "Guest";
+    usernameTagEl.textContent = "@guest";
     bioEl.textContent = "Sign in to customize your profile.";
     postCountEl.textContent = "0 Posts";
     colCountEl.textContent = "0 Collections";
@@ -529,11 +541,13 @@ function renderProfilePage() {
     return;
   }
 
+  const shownName = currentUser.displayName || currentUser.username;
   avatarLg.innerHTML = currentUser.avatar
-    ? `<img src="${currentUser.avatar}" alt="${currentUser.username}" />`
-    : currentUser.username.charAt(0).toUpperCase();
+    ? `<img src="${currentUser.avatar}" alt="${shownName}" />`
+    : shownName.charAt(0).toUpperCase();
 
-  usernameEl.textContent = currentUser.username;
+  displayNameEl.textContent = shownName;
+  usernameTagEl.textContent = `@${currentUser.username}`;
   bioEl.textContent = currentUser.bio || "No bio added yet.";
 
   const myPosts = mediaItems.filter((item) => item.authorId === currentUser.id);
@@ -552,6 +566,7 @@ function renderProfilePage() {
 document.getElementById("openEditProfileBtn").addEventListener("click", () => {
   if (!currentUser) return openAuthModal("Sign in to edit your profile.");
   pendingAvatarDataUrl = currentUser.avatar || "";
+  document.getElementById("editNameInput").value = currentUser.displayName || currentUser.username;
   document.getElementById("editUsernameInput").value = currentUser.username;
   document.getElementById("editBioInput").value = currentUser.bio || "";
   document.getElementById("editAvatarInput").value = "";
@@ -572,16 +587,19 @@ document.getElementById("editProfileForm").addEventListener("submit", async (e) 
   e.preventDefault();
   if (!currentUser) return;
 
+  const displayName = document.getElementById("editNameInput").value.trim();
   const username = document.getElementById("editUsernameInput").value.trim();
   const bio = document.getElementById("editBioInput").value.trim();
 
   try {
     await updateDoc(doc(db, "users", currentUser.id), {
+      displayName,
       username,
       usernameLower: username.toLowerCase(),
       bio,
       avatar: pendingAvatarDataUrl || ""
     });
+    currentUser.displayName = displayName;
     currentUser.username = username;
     currentUser.usernameLower = username.toLowerCase();
     currentUser.bio = bio;
@@ -750,7 +768,7 @@ function renderCollectionsPage() {
     grid.className = "cards-grid";
 
     if (!col.items || col.items.length === 0) {
-      grid.innerHTML = `<div class="empty-card">No items in this collection yet. Click Save on any Product, PNG, or Wallpaper to add it here.</div>`;
+      grid.innerHTML = `<div class="empty-card">No items in this collection yet. Click Save on any Mod or PNG to add it here.</div>`;
     } else {
       col.items.forEach((item) => grid.appendChild(buildItemCard(item)));
     }
@@ -762,22 +780,21 @@ function renderCollectionsPage() {
 }
 
 // ==========================================
-// CATALOG RENDERING
+// CATALOG RENDERING (MODS & ONLY PNGS)
 // ==========================================
 function buildItemCard(item) {
   const saved = isItemInAnyCollection(item.id);
   const card = document.createElement("div");
   card.className = "item-card";
 
-  const iconName =
-    item.type === "Product" ? "shopping-bag" : item.type === "Wallpaper" ? "monitor" : "image";
+  const iconName = item.type === "Mod" ? "blocks" : "image";
 
   const thumbHTML = item.thumb
     ? `<img src="${item.thumb}" alt="${item.title}" />`
     : `<div class="thumb-placeholder"><i data-lucide="${iconName}"></i></div>`;
 
   card.innerHTML = `
-    <div class="item-thumb ${item.type === "Wallpaper" ? "wallpaper-thumb" : ""}">
+    <div class="item-thumb">
       ${thumbHTML}
     </div>
     <div class="item-body">
@@ -791,7 +808,7 @@ function buildItemCard(item) {
           <i data-lucide="${saved ? "bookmark-check" : "bookmark"}"></i>
           <span>${saved ? "Saved" : "Save"}</span>
         </button>
-        ${item.url ? `<a href="${item.url}" class="btn-link-sm" target="_blank" rel="noopener">View Deal</a>` : ""}
+        ${item.url ? `<a href="${item.url}" class="btn-link-sm" target="_blank" rel="noopener">Download</a>` : ""}
       </div>
     </div>
   `;
@@ -800,34 +817,23 @@ function buildItemCard(item) {
   return card;
 }
 
-function renderProducts() {
-  const grid = document.getElementById("productsGrid");
+function renderMods() {
+  const grid = document.getElementById("modsGrid");
   grid.innerHTML = "";
-  sampleProducts.forEach((p) => grid.appendChild(buildItemCard(p)));
+  sampleMods.forEach((m) => grid.appendChild(buildItemCard(m)));
 }
 
-function renderMedia() {
+function renderPngs() {
   const grid = document.getElementById("pngGrid");
   grid.innerHTML = "";
-  const filtered =
-    currentMediaFilter === "all" ? mediaItems : mediaItems.filter((m) => m.type === currentMediaFilter);
+  const onlyPngs = mediaItems.filter((m) => m.type === "PNG");
 
-  if (filtered.length === 0) {
-    grid.innerHTML = `<div class="empty-card">No items found in this category yet.</div>`;
+  if (onlyPngs.length === 0) {
+    grid.innerHTML = `<div class="empty-card">No Minecraft PNGs uploaded yet.</div>`;
     return;
   }
-  filtered.forEach((m) => grid.appendChild(buildItemCard(m)));
+  onlyPngs.forEach((p) => grid.appendChild(buildItemCard(p)));
 }
-
-document.querySelectorAll(".filter-tab").forEach((tab) => {
-  tab.addEventListener("click", () => {
-    document.querySelectorAll(".filter-tab").forEach((t) => t.classList.remove("active"));
-    tab.classList.add("active");
-    currentMediaFilter = tab.dataset.mediaFilter;
-    renderMedia();
-    lucide.createIcons();
-  });
-});
 
 // ==========================================
 // UPLOAD MODAL (FIRESTORE)
@@ -887,9 +893,9 @@ async function loadUploadsFromFirestore() {
     const q = query(collection(db, "uploads"), orderBy("createdAt", "desc"));
     const snap = await getDocs(q);
     const serverUploads = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-    mediaItems = [...serverUploads, ...defaultMedia];
+    mediaItems = [...serverUploads, ...defaultPngs];
   } catch {
-    mediaItems = [...defaultMedia];
+    mediaItems = [...defaultPngs];
   }
 }
 
@@ -911,7 +917,7 @@ uploadForm.addEventListener("submit", async (e) => {
     mediaItems.unshift({ id: docRef.id, ...newUpload });
     closeModal("uploadModal");
     refreshAllUI();
-    switchSection("pngs");
+    if (currentUploadType === "PNG") switchSection("pngs");
     showToast(`${currentUploadType} "${title}" uploaded!`);
   } catch {
     showToast("Upload failed (keep image under 700KB for Firestore).");
