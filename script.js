@@ -21,13 +21,14 @@ import {
   collection,
   addDoc,
   getDocs,
+  onSnapshot,
   query,
   where,
   orderBy
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 // ==========================================
-// FIREBASE INIT
+// FIREBASE INIT & ADMIN CONFIG
 // ==========================================
 const firebaseConfig = {
   apiKey: "AIzaSyBfjZJPbDuH8Zay_kCufHherIGZQO-3h7s",
@@ -38,6 +39,12 @@ const firebaseConfig = {
   appId: "1:562545041004:web:aaac70c33a5edd64530249",
   measurementId: "G-R6KRHR54SH"
 };
+
+// ONLY THESE EMAILS CAN ACCESS THE ADMIN PANEL
+const ADMIN_EMAILS = [
+  "rehan18122006@gmail.com",
+  "mirzarehanbaig18122006@gmail.com"
+];
 
 const app = initializeApp(firebaseConfig);
 const analytics = getAnalytics(app);
@@ -55,19 +62,51 @@ let editingCollectionId = null;
 let pickerTargetItem = null;
 let pendingAvatarDataUrl = null;
 
-const sampleMods = [
-  { id: "mod-1", type: "Mod", title: "Sodium Performance Mod", subtitle: "Boosts FPS massively on Java Edition", url: "#" },
-  { id: "mod-2", type: "Mod", title: "Iris Shaders Pack", subtitle: "Run shaders smoothly with Sodium", url: "#" },
-  { id: "mod-3", type: "Mod", title: "Simple Voice Chat", subtitle: "Proximity voice chat for SMP servers", url: "#" },
-];
+// Admin state
+let liveMods = [];
+let livePngs = [];
+let totalUsersCount = 0;
+let activeAdminTab = "mods";
+let editingAdminItem = null; // { id, collectionName }
+let adminThumbDataUrl = "";
 
-const defaultPngs = [
-  { id: "png-1", type: "PNG", title: "Diamond Sword Transparent PNG", thumb: "" },
-  { id: "png-2", type: "PNG", title: "Creeper Face Icon PNG", thumb: "" },
-  { id: "png-3", type: "PNG", title: "Enchanted Golden Apple PNG", thumb: "" },
-];
+function isAdmin() {
+  return Boolean(currentUser && ADMIN_EMAILS.includes((currentUser.email || "").toLowerCase()));
+}
 
-let mediaItems = [...defaultPngs];
+// ==========================================
+// REAL-TIME FIRESTORE LISTENERS
+// ==========================================
+onSnapshot(query(collection(db, "mods"), orderBy("createdAt", "desc")), (snap) => {
+  liveMods = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  renderMods();
+  updateAdminStats();
+  renderAdminManageGrid();
+  lucide.createIcons();
+});
+
+onSnapshot(query(collection(db, "uploads"), orderBy("createdAt", "desc")), (snap) => {
+  livePngs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  renderPngs();
+  renderProfilePage();
+  updateAdminStats();
+  renderAdminManageGrid();
+  lucide.createIcons();
+});
+
+// Live Clock in Admin Panel
+function updateLiveClock() {
+  const el = document.getElementById("adminLiveClock");
+  if (el) {
+    el.textContent = new Date().toLocaleTimeString("en-IN", {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit"
+    });
+  }
+}
+setInterval(updateLiveClock, 1000);
+updateLiveClock();
 
 // ==========================================
 // HELPERS
@@ -155,6 +194,10 @@ const navItems = document.querySelectorAll(".nav-item");
 const pageSections = document.querySelectorAll(".page-section");
 
 function switchSection(sectionId) {
+  if (sectionId === "admin" && !isAdmin()) {
+    showToast("Access denied. Admins only.");
+    return;
+  }
   navItems.forEach((btn) => btn.classList.toggle("active", btn.dataset.section === sectionId));
   pageSections.forEach((sec) => sec.classList.toggle("active", sec.id === `section-${sectionId}`));
   if (window.innerWidth <= 860) closeSidebar();
@@ -164,6 +207,10 @@ navItems.forEach((btn) => {
   btn.addEventListener("click", () => {
     const sec = btn.dataset.section;
     if (sec === "collections") renderCollectionsPage();
+    if (sec === "admin") {
+      loadUserCountForAdmin();
+      renderAdminManageGrid();
+    }
     switchSection(sec);
   });
 });
@@ -208,6 +255,7 @@ const profileMenuBtn = document.getElementById("profileMenuBtn");
 const profileMenuLabel = document.getElementById("profileMenuLabel");
 const openSignInBtn = document.getElementById("openSignInBtn");
 const logoutBtn = document.getElementById("logoutBtn");
+const adminNavBtn = document.getElementById("adminNavBtn");
 
 let authMode = "signin";
 
@@ -405,8 +453,6 @@ document.getElementById("authForm").addEventListener("submit", async (e) => {
 // FIREBASE SESSION LISTENER
 // ==========================================
 onAuthStateChanged(auth, async (fbUser) => {
-  await loadUploadsFromFirestore();
-
   if (fbUser) {
     const snap = await getDoc(doc(db, "users", fbUser.uid));
     if (snap.exists()) {
@@ -431,6 +477,7 @@ onAuthStateChanged(auth, async (fbUser) => {
   }
 
   refreshAllUI();
+  if (isAdmin()) loadUserCountForAdmin();
 });
 
 // ==========================================
@@ -440,6 +487,11 @@ function updateAuthUI() {
   const signedIn = Boolean(currentUser);
   openSignInBtn.classList.toggle("hidden", signedIn);
   logoutBtn.classList.toggle("hidden", !signedIn);
+  adminNavBtn.classList.toggle("hidden", !isAdmin());
+
+  if (!isAdmin() && document.getElementById("section-admin").classList.contains("active")) {
+    switchSection("home");
+  }
 
   if (signedIn) {
     const shownName = currentUser.displayName || currentUser.username;
@@ -483,6 +535,8 @@ function refreshAllUI() {
   renderPngs();
   renderProfilePage();
   renderCollectionsPage();
+  updateAdminStats();
+  renderAdminManageGrid();
   lucide.createIcons();
 }
 
@@ -501,12 +555,8 @@ document.getElementById("openProfileBtn").addEventListener("click", () => {
   switchSection("profile");
 });
 
-// Open Logout Confirmation Modal instead of logging out immediately
-logoutBtn.addEventListener("click", () => {
-  openModal("logoutModal");
-});
+logoutBtn.addEventListener("click", () => openModal("logoutModal"));
 
-// Confirmed Logout
 document.getElementById("confirmLogoutBtn").addEventListener("click", async () => {
   closeModal("logoutModal");
   await signOut(auth);
@@ -519,7 +569,188 @@ document.getElementById("confirmLogoutBtn").addEventListener("click", async () =
 });
 
 // ==========================================
-// PROFILE PAGE & EDIT PROFILE (NAME + USERNAME)
+// ADMIN PANEL LOGIC (REAL-TIME CRUD)
+// ==========================================
+const adminItemType = document.getElementById("adminItemType");
+const adminItemTitle = document.getElementById("adminItemTitle");
+const adminItemSubtitle = document.getElementById("adminItemSubtitle");
+const adminItemUrl = document.getElementById("adminItemUrl");
+const adminThumbFile = document.getElementById("adminThumbFile");
+const adminThumbUrl = document.getElementById("adminThumbUrl");
+const adminFormTitle = document.getElementById("adminFormTitle");
+const adminSubmitText = document.getElementById("adminSubmitText");
+const adminCancelEditBtn = document.getElementById("adminCancelEditBtn");
+
+function toggleAdminFields() {
+  const isMod = adminItemType.value === "Mod";
+  document.getElementById("adminSubtitleGroup").classList.toggle("hidden", !isMod);
+  document.getElementById("adminUrlGroup").classList.toggle("hidden", !isMod);
+}
+
+adminItemType.addEventListener("change", toggleAdminFields);
+toggleAdminFields();
+
+adminThumbFile.addEventListener("change", (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    adminThumbDataUrl = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+});
+
+async function loadUserCountForAdmin() {
+  if (!isAdmin()) return;
+  try {
+    const snap = await getDocs(collection(db, "users"));
+    totalUsersCount = snap.size;
+    updateAdminStats();
+  } catch {
+    // ignore if rules restrict reading all users
+  }
+}
+
+function updateAdminStats() {
+  document.getElementById("statTotalMods").textContent = liveMods.length;
+  document.getElementById("statTotalPngs").textContent = livePngs.filter((p) => p.type === "PNG").length;
+  document.getElementById("statTotalUsers").textContent = totalUsersCount;
+}
+
+function resetAdminForm() {
+  editingAdminItem = null;
+  adminThumbDataUrl = "";
+  document.getElementById("adminItemForm").reset();
+  adminItemType.disabled = false;
+  adminFormTitle.textContent = "Add New Item";
+  adminSubmitText.textContent = "Publish Live";
+  adminCancelEditBtn.classList.add("hidden");
+  toggleAdminFields();
+}
+
+adminCancelEditBtn.addEventListener("click", resetAdminForm);
+
+document.getElementById("adminItemForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!isAdmin()) return showToast("Admin access required.");
+
+  const type = adminItemType.value;
+  const title = adminItemTitle.value.trim();
+  const subtitle = adminItemSubtitle.value.trim();
+  const url = adminItemUrl.value.trim();
+  const thumb = adminThumbDataUrl || adminThumbUrl.value.trim();
+  const colName = type === "Mod" ? "mods" : "uploads";
+
+  const payload =
+    type === "Mod"
+      ? {
+          type: "Mod",
+          title,
+          subtitle,
+          url: url || "#",
+          thumb,
+          authorId: currentUser.id,
+          author: currentUser.displayName || currentUser.username
+        }
+      : {
+          type: "PNG",
+          title,
+          thumb,
+          authorId: currentUser.id,
+          author: currentUser.displayName || currentUser.username
+        };
+
+  try {
+    if (editingAdminItem) {
+      await updateDoc(doc(db, editingAdminItem.collectionName, editingAdminItem.id), payload);
+      showToast(`Updated "${title}" live!`);
+    } else {
+      await addDoc(collection(db, colName), {
+        ...payload,
+        createdAt: new Date().toISOString()
+      });
+      showToast(`Published "${title}" live!`);
+    }
+    resetAdminForm();
+  } catch (err) {
+    showToast("Failed to save (keep uploaded image under 700KB).");
+  }
+});
+
+document.querySelectorAll(".admin-tab").forEach((tab) => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".admin-tab").forEach((t) => t.classList.remove("active"));
+    tab.classList.add("active");
+    activeAdminTab = tab.dataset.adminTab;
+    renderAdminManageGrid();
+    lucide.createIcons();
+  });
+});
+
+function renderAdminManageGrid() {
+  const grid = document.getElementById("adminManageGrid");
+  if (!grid || !isAdmin()) return;
+  grid.innerHTML = "";
+
+  const list = activeAdminTab === "mods" ? liveMods : livePngs.filter((p) => p.type === "PNG");
+  const colName = activeAdminTab === "mods" ? "mods" : "uploads";
+
+  if (list.length === 0) {
+    grid.innerHTML = `<div class="empty-card">No ${activeAdminTab === "mods" ? "Mods" : "PNGs"} published yet. Add one above!</div>`;
+    return;
+  }
+
+  list.forEach((item) => {
+    const card = document.createElement("div");
+    card.className = "item-card";
+    const iconName = item.type === "Mod" ? "blocks" : "image";
+    const thumbHTML = item.thumb
+      ? `<img src="${item.thumb}" alt="${item.title}" />`
+      : `<div class="thumb-placeholder"><i data-lucide="${iconName}"></i></div>`;
+
+    card.innerHTML = `
+      <div class="item-thumb">${thumbHTML}</div>
+      <div class="item-body">
+        <div class="item-top">
+          <div class="item-title">${item.title}</div>
+          <span class="item-badge">${item.type}</span>
+        </div>
+        ${item.subtitle ? `<div class="item-sub">${item.subtitle}</div>` : ""}
+        <div class="item-actions">
+          <button type="button" class="btn-icon-sm edit-admin-btn"><i data-lucide="pencil"></i> Edit</button>
+          <button type="button" class="btn-icon-sm danger del-admin-btn"><i data-lucide="trash-2"></i> Delete</button>
+        </div>
+      </div>
+    `;
+
+    card.querySelector(".edit-admin-btn").addEventListener("click", () => {
+      editingAdminItem = { id: item.id, collectionName: colName };
+      adminItemType.value = item.type === "Mod" ? "Mod" : "PNG";
+      adminItemType.disabled = true;
+      toggleAdminFields();
+      adminItemTitle.value = item.title || "";
+      adminItemSubtitle.value = item.subtitle || "";
+      adminItemUrl.value = item.url && item.url !== "#" ? item.url : "";
+      adminThumbUrl.value = item.thumb && item.thumb.startsWith("http") ? item.thumb : "";
+      adminThumbDataUrl = item.thumb && item.thumb.startsWith("data:") ? item.thumb : "";
+      adminFormTitle.textContent = `Edit ${item.type}`;
+      adminSubmitText.textContent = "Update Live";
+      adminCancelEditBtn.classList.remove("hidden");
+      document.getElementById("section-admin").scrollIntoView({ behavior: "smooth" });
+    });
+
+    card.querySelector(".del-admin-btn").addEventListener("click", async () => {
+      if (!confirm(`Delete "${item.title}" permanently?`)) return;
+      await deleteDoc(doc(db, colName, item.id));
+      showToast(`Deleted "${item.title}".`);
+    });
+
+    grid.appendChild(card);
+  });
+}
+
+// ==========================================
+// PROFILE PAGE & EDIT PROFILE
 // ==========================================
 function renderProfilePage() {
   const avatarLg = document.getElementById("profileAvatarLg");
@@ -550,14 +781,14 @@ function renderProfilePage() {
   usernameTagEl.textContent = `@${currentUser.username}`;
   bioEl.textContent = currentUser.bio || "No bio added yet.";
 
-  const myPosts = mediaItems.filter((item) => item.authorId === currentUser.id);
+  const myPosts = livePngs.filter((item) => item.authorId === currentUser.id);
   postCountEl.textContent = `${myPosts.length} ${myPosts.length === 1 ? "Post" : "Posts"}`;
   const cols = currentUser.collections || [];
   colCountEl.textContent = `${cols.length} ${cols.length === 1 ? "Collection" : "Collections"}`;
 
   userPostsGrid.innerHTML = "";
   if (myPosts.length === 0) {
-    userPostsGrid.innerHTML = `<div class="empty-card">You haven't uploaded any posts yet. Use the Upload button in the top bar!</div>`;
+    userPostsGrid.innerHTML = `<div class="empty-card">You haven't uploaded any posts yet.</div>`;
   } else {
     myPosts.forEach((post) => userPostsGrid.appendChild(buildItemCard(post)));
   }
@@ -614,7 +845,7 @@ document.getElementById("editProfileForm").addEventListener("submit", async (e) 
 });
 
 // ==========================================
-// COLLECTIONS & SAVE PICKER (FIRESTORE)
+// COLLECTIONS & SAVE PICKER
 // ==========================================
 async function saveCollectionsToFirestore() {
   if (!currentUser) return;
@@ -780,7 +1011,7 @@ function renderCollectionsPage() {
 }
 
 // ==========================================
-// CATALOG RENDERING (MODS & ONLY PNGS)
+// CATALOG RENDERING (LIVE MODS & PNGS)
 // ==========================================
 function buildItemCard(item) {
   const saved = isItemInAnyCollection(item.id);
@@ -788,15 +1019,12 @@ function buildItemCard(item) {
   card.className = "item-card";
 
   const iconName = item.type === "Mod" ? "blocks" : "image";
-
   const thumbHTML = item.thumb
     ? `<img src="${item.thumb}" alt="${item.title}" />`
     : `<div class="thumb-placeholder"><i data-lucide="${iconName}"></i></div>`;
 
   card.innerHTML = `
-    <div class="item-thumb">
-      ${thumbHTML}
-    </div>
+    <div class="item-thumb">${thumbHTML}</div>
     <div class="item-body">
       <div class="item-top">
         <div class="item-title">${item.title}</div>
@@ -820,13 +1048,17 @@ function buildItemCard(item) {
 function renderMods() {
   const grid = document.getElementById("modsGrid");
   grid.innerHTML = "";
-  sampleMods.forEach((m) => grid.appendChild(buildItemCard(m)));
+  if (liveMods.length === 0) {
+    grid.innerHTML = `<div class="empty-card">No mods published yet.</div>`;
+    return;
+  }
+  liveMods.forEach((m) => grid.appendChild(buildItemCard(m)));
 }
 
 function renderPngs() {
   const grid = document.getElementById("pngGrid");
   grid.innerHTML = "";
-  const onlyPngs = mediaItems.filter((m) => m.type === "PNG");
+  const onlyPngs = livePngs.filter((m) => m.type === "PNG");
 
   if (onlyPngs.length === 0) {
     grid.innerHTML = `<div class="empty-card">No Minecraft PNGs uploaded yet.</div>`;
@@ -836,7 +1068,7 @@ function renderPngs() {
 }
 
 // ==========================================
-// UPLOAD MODAL (FIRESTORE)
+// UPLOAD MODAL (TOPBAR)
 // ==========================================
 const uploadForm = document.getElementById("uploadForm");
 const uploadTitleInput = document.getElementById("uploadTitle");
@@ -888,35 +1120,21 @@ uploadFileInput.addEventListener("change", (e) => {
   }
 });
 
-async function loadUploadsFromFirestore() {
-  try {
-    const q = query(collection(db, "uploads"), orderBy("createdAt", "desc"));
-    const snap = await getDocs(q);
-    const serverUploads = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-    mediaItems = [...serverUploads, ...defaultPngs];
-  } catch {
-    mediaItems = [...defaultPngs];
-  }
-}
-
 uploadForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!currentUser) return;
   const title = uploadTitleInput.value.trim();
 
   try {
-    const newUpload = {
+    await addDoc(collection(db, "uploads"), {
       type: currentUploadType,
       title,
       thumb: currentFileDataUrl || "",
       authorId: currentUser.id,
-      author: currentUser.username,
+      author: currentUser.displayName || currentUser.username,
       createdAt: new Date().toISOString()
-    };
-    const docRef = await addDoc(collection(db, "uploads"), newUpload);
-    mediaItems.unshift({ id: docRef.id, ...newUpload });
+    });
     closeModal("uploadModal");
-    refreshAllUI();
     if (currentUploadType === "PNG") switchSection("pngs");
     showToast(`${currentUploadType} "${title}" uploaded!`);
   } catch {
