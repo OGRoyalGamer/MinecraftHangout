@@ -28,7 +28,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 // ==========================================
-// FIREBASE INIT & ADMIN CONFIG
+// FIREBASE INIT
 // ==========================================
 const firebaseConfig = {
   apiKey: "AIzaSyBfjZJPbDuH8Zay_kCufHherIGZQO-3h7s",
@@ -39,12 +39,6 @@ const firebaseConfig = {
   appId: "1:562545041004:web:aaac70c33a5edd64530249",
   measurementId: "G-R6KRHR54SH"
 };
-
-// ONLY THESE EMAILS CAN ACCESS THE ADMIN PANEL
-const ADMIN_EMAILS = [
-  "rehan18122006@gmail.com",
-  "mirzarehanbaig18122006@gmail.com"
-];
 
 const app = initializeApp(firebaseConfig);
 const analytics = getAnalytics(app);
@@ -61,18 +55,11 @@ let pendingAction = null;
 let editingCollectionId = null;
 let pickerTargetItem = null;
 let pendingAvatarDataUrl = null;
+let activePngPreview = null;
 
-// Admin state
 let liveMods = [];
-let livePngs = [];
-let totalUsersCount = 0;
-let activeAdminTab = "mods";
-let editingAdminItem = null; // { id, collectionName }
-let adminThumbDataUrl = "";
-
-function isAdmin() {
-  return Boolean(currentUser && ADMIN_EMAILS.includes((currentUser.email || "").toLowerCase()));
-}
+let liveUploads = [];
+let livePolls = [];
 
 // ==========================================
 // REAL-TIME FIRESTORE LISTENERS
@@ -80,33 +67,22 @@ function isAdmin() {
 onSnapshot(query(collection(db, "mods"), orderBy("createdAt", "desc")), (snap) => {
   liveMods = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
   renderMods();
-  updateAdminStats();
-  renderAdminManageGrid();
   lucide.createIcons();
 });
 
 onSnapshot(query(collection(db, "uploads"), orderBy("createdAt", "desc")), (snap) => {
-  livePngs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  liveUploads = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
   renderPngs();
+  renderCommunityPosts();
   renderProfilePage();
-  updateAdminStats();
-  renderAdminManageGrid();
   lucide.createIcons();
 });
 
-// Live Clock in Admin Panel
-function updateLiveClock() {
-  const el = document.getElementById("adminLiveClock");
-  if (el) {
-    el.textContent = new Date().toLocaleTimeString("en-IN", {
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit"
-    });
-  }
-}
-setInterval(updateLiveClock, 1000);
-updateLiveClock();
+onSnapshot(query(collection(db, "polls"), orderBy("createdAt", "desc")), (snap) => {
+  livePolls = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  renderPolls();
+  lucide.createIcons();
+});
 
 // ==========================================
 // HELPERS
@@ -121,13 +97,8 @@ function showToast(message) {
   toastTimer = setTimeout(() => toastEl.classList.remove("show"), 3000);
 }
 
-function openModal(id) {
-  document.getElementById(id).classList.add("open");
-}
-
-function closeModal(id) {
-  document.getElementById(id).classList.remove("open");
-}
+function openModal(id) { document.getElementById(id).classList.add("open"); }
+function closeModal(id) { document.getElementById(id).classList.remove("open"); }
 
 document.querySelectorAll("[data-close-modal]").forEach((btn) => {
   btn.addEventListener("click", () => closeModal(btn.dataset.closeModal));
@@ -152,27 +123,14 @@ const menuToggleBtn = document.getElementById("menuToggleBtn");
 const sidebar = document.getElementById("sidebar");
 const sidebarBackdrop = document.getElementById("sidebarBackdrop");
 
-function closeSidebar() {
-  document.body.classList.remove("sidebar-open");
-}
+function closeSidebar() { document.body.classList.remove("sidebar-open"); }
+function toggleSidebar() { document.body.classList.toggle("sidebar-open"); }
 
-function toggleSidebar() {
-  document.body.classList.toggle("sidebar-open");
-}
-
-menuToggleBtn.addEventListener("click", (e) => {
-  e.stopPropagation();
-  toggleSidebar();
-});
-
+menuToggleBtn.addEventListener("click", (e) => { e.stopPropagation(); toggleSidebar(); });
 sidebarBackdrop.addEventListener("click", closeSidebar);
 
 document.addEventListener("click", (e) => {
-  if (
-    document.body.classList.contains("sidebar-open") &&
-    !sidebar.contains(e.target) &&
-    !menuToggleBtn.contains(e.target)
-  ) {
+  if (document.body.classList.contains("sidebar-open") && !sidebar.contains(e.target) && !menuToggleBtn.contains(e.target)) {
     closeSidebar();
   }
 });
@@ -194,10 +152,6 @@ const navItems = document.querySelectorAll(".nav-item");
 const pageSections = document.querySelectorAll(".page-section");
 
 function switchSection(sectionId) {
-  if (sectionId === "admin" && !isAdmin()) {
-    showToast("Access denied. Admins only.");
-    return;
-  }
   navItems.forEach((btn) => btn.classList.toggle("active", btn.dataset.section === sectionId));
   pageSections.forEach((sec) => sec.classList.toggle("active", sec.id === `section-${sectionId}`));
   if (window.innerWidth <= 860) closeSidebar();
@@ -207,10 +161,6 @@ navItems.forEach((btn) => {
   btn.addEventListener("click", () => {
     const sec = btn.dataset.section;
     if (sec === "collections") renderCollectionsPage();
-    if (sec === "admin") {
-      loadUserCountForAdmin();
-      renderAdminManageGrid();
-    }
     switchSection(sec);
   });
 });
@@ -232,7 +182,7 @@ document.getElementById("profileMenuBtn").addEventListener("click", (e) => {
 document.addEventListener("click", () => dropdowns.forEach((d) => d.classList.remove("open")));
 
 // ==========================================
-// AUTH MODAL + FORGOT PASSWORD (FIREBASE)
+// AUTH MODAL + FORGOT PASSWORD
 // ==========================================
 const authModal = document.getElementById("authModal");
 const authMainView = document.getElementById("authMainView");
@@ -255,7 +205,6 @@ const profileMenuBtn = document.getElementById("profileMenuBtn");
 const profileMenuLabel = document.getElementById("profileMenuLabel");
 const openSignInBtn = document.getElementById("openSignInBtn");
 const logoutBtn = document.getElementById("logoutBtn");
-const adminNavBtn = document.getElementById("adminNavBtn");
 
 let authMode = "signin";
 
@@ -276,9 +225,7 @@ function closeAuthModal() {
 }
 
 document.getElementById("closeAuthModal").addEventListener("click", closeAuthModal);
-authModal.addEventListener("click", (e) => {
-  if (e.target === authModal) closeAuthModal();
-});
+authModal.addEventListener("click", (e) => { if (e.target === authModal) closeAuthModal(); });
 
 document.querySelectorAll(".social-btn").forEach((btn) => {
   btn.addEventListener("click", () => {
@@ -335,7 +282,6 @@ async function resolveEmail(identifier) {
   return snap.docs[0].data().email;
 }
 
-// Forgot Password
 const forgotRequestForm = document.getElementById("forgotRequestForm");
 const forgotStatusMsg = document.getElementById("forgotStatusMsg");
 
@@ -359,11 +305,9 @@ forgotRequestForm.addEventListener("submit", async (e) => {
   try {
     const email = await resolveEmail(identifier);
     if (!email) return showBoxMsg(forgotStatusMsg, "Account not found.", "error");
-
     const q = query(collection(db, "users"), where("email", "==", email));
     const snap = await getDocs(q);
     if (snap.empty) return showBoxMsg(forgotStatusMsg, "Account not found.", "error");
-
     await sendPasswordResetEmail(auth, email);
     showBoxMsg(forgotStatusMsg, `Password reset link sent to ${email}. Check your inbox/spam!`, "success");
   } catch (err) {
@@ -371,7 +315,6 @@ forgotRequestForm.addEventListener("submit", async (e) => {
   }
 });
 
-// Sign In / Sign Up Submit
 document.getElementById("authForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   statusMsg.classList.add("hidden");
@@ -383,17 +326,11 @@ document.getElementById("authForm").addEventListener("submit", async (e) => {
       const email = identifierInput.value.trim().toLowerCase();
       const password = passwordInput.value;
 
-      if (password.length < 6) {
-        showBoxMsg(statusMsg, "Password must be at least 6 characters.", "error");
-        return;
-      }
+      if (password.length < 6) return showBoxMsg(statusMsg, "Password must be at least 6 characters.", "error");
 
       const q = query(collection(db, "users"), where("usernameLower", "==", username.toLowerCase()));
       const existing = await getDocs(q);
-      if (!existing.empty) {
-        showBoxMsg(statusMsg, "Username is already taken.", "error");
-        return;
-      }
+      if (!existing.empty) return showBoxMsg(statusMsg, "Username is already taken.", "error");
 
       const cred = await createUserWithEmailAndPassword(auth, email, password);
       const userData = {
@@ -422,11 +359,7 @@ document.getElementById("authForm").addEventListener("submit", async (e) => {
       const identifier = identifierInput.value.trim();
       const password = passwordInput.value;
       const email = await resolveEmail(identifier);
-
-      if (!email) {
-        showBoxMsg(statusMsg, "Account not found.", "error");
-        return;
-      }
+      if (!email) return showBoxMsg(statusMsg, "Account not found.", "error");
 
       await signInWithEmailAndPassword(auth, email, password);
       e.target.reset();
@@ -475,23 +408,13 @@ onAuthStateChanged(auth, async (fbUser) => {
   } else {
     currentUser = null;
   }
-
   refreshAllUI();
-  if (isAdmin()) loadUserCountForAdmin();
 });
 
-// ==========================================
-// AUTH UI & LOGOUT CONFIRMATION
-// ==========================================
 function updateAuthUI() {
   const signedIn = Boolean(currentUser);
   openSignInBtn.classList.toggle("hidden", signedIn);
   logoutBtn.classList.toggle("hidden", !signedIn);
-  adminNavBtn.classList.toggle("hidden", !isAdmin());
-
-  if (!isAdmin() && document.getElementById("section-admin").classList.contains("active")) {
-    switchSection("home");
-  }
 
   if (signedIn) {
     const shownName = currentUser.displayName || currentUser.username;
@@ -513,19 +436,13 @@ function updateAuthUI() {
   if (signedIn) {
     emailDisplay.textContent = currentUser.email;
     const provider = currentUser.provider || "email";
-    providerText.textContent =
-      provider === "google"
-        ? "Google Connected"
-        : provider === "microsoft"
-        ? "Microsoft Connected"
-        : "Email Account";
+    providerText.textContent = provider === "google" ? "Google Connected" : provider === "microsoft" ? "Microsoft Connected" : "Email Account";
     settingsSignInBtn.classList.add("hidden");
   } else {
     emailDisplay.textContent = "Not signed in";
     providerText.textContent = "Guest";
     settingsSignInBtn.classList.remove("hidden");
   }
-
   lucide.createIcons();
 }
 
@@ -533,10 +450,10 @@ function refreshAllUI() {
   updateAuthUI();
   renderMods();
   renderPngs();
+  renderPolls();
+  renderCommunityPosts();
   renderProfilePage();
   renderCollectionsPage();
-  updateAdminStats();
-  renderAdminManageGrid();
   lucide.createIcons();
 }
 
@@ -545,7 +462,7 @@ openSignInBtn.addEventListener("click", () => openAuthModal());
 
 document.getElementById("openProfileBtn").addEventListener("click", () => {
   if (!currentUser) {
-    openAuthModal("Sign in to view your profile and posts.", () => {
+    openAuthModal("Sign in to view your profile.", () => {
       renderProfilePage();
       switchSection("profile");
     });
@@ -562,195 +479,239 @@ document.getElementById("confirmLogoutBtn").addEventListener("click", async () =
   await signOut(auth);
   currentUser = null;
   refreshAllUI();
-  if (document.getElementById("section-profile").classList.contains("active")) {
-    switchSection("home");
-  }
+  if (document.getElementById("section-profile").classList.contains("active")) switchSection("home");
   showToast("Logged out successfully.");
 });
 
 // ==========================================
-// ADMIN PANEL LOGIC (REAL-TIME CRUD)
+// POLLS (TEXT & IMAGE POLLS, MULTI-OPTION VOTE)
 // ==========================================
-const adminItemType = document.getElementById("adminItemType");
-const adminItemTitle = document.getElementById("adminItemTitle");
-const adminItemSubtitle = document.getElementById("adminItemSubtitle");
-const adminItemUrl = document.getElementById("adminItemUrl");
-const adminThumbFile = document.getElementById("adminThumbFile");
-const adminThumbUrl = document.getElementById("adminThumbUrl");
-const adminFormTitle = document.getElementById("adminFormTitle");
-const adminSubmitText = document.getElementById("adminSubmitText");
-const adminCancelEditBtn = document.getElementById("adminCancelEditBtn");
-
-function toggleAdminFields() {
-  const isMod = adminItemType.value === "Mod";
-  document.getElementById("adminSubtitleGroup").classList.toggle("hidden", !isMod);
-  document.getElementById("adminUrlGroup").classList.toggle("hidden", !isMod);
-}
-
-adminItemType.addEventListener("change", toggleAdminFields);
-toggleAdminFields();
-
-adminThumbFile.addEventListener("change", (e) => {
-  const file = e.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = (ev) => {
-    adminThumbDataUrl = ev.target.result;
-  };
-  reader.readAsDataURL(file);
-});
-
-async function loadUserCountForAdmin() {
-  if (!isAdmin()) return;
-  try {
-    const snap = await getDocs(collection(db, "users"));
-    totalUsersCount = snap.size;
-    updateAdminStats();
-  } catch {
-    // ignore if rules restrict reading all users
-  }
-}
-
-function updateAdminStats() {
-  document.getElementById("statTotalMods").textContent = liveMods.length;
-  document.getElementById("statTotalPngs").textContent = livePngs.filter((p) => p.type === "PNG").length;
-  document.getElementById("statTotalUsers").textContent = totalUsersCount;
-}
-
-function resetAdminForm() {
-  editingAdminItem = null;
-  adminThumbDataUrl = "";
-  document.getElementById("adminItemForm").reset();
-  adminItemType.disabled = false;
-  adminFormTitle.textContent = "Add New Item";
-  adminSubmitText.textContent = "Publish Live";
-  adminCancelEditBtn.classList.add("hidden");
-  toggleAdminFields();
-}
-
-adminCancelEditBtn.addEventListener("click", resetAdminForm);
-
-document.getElementById("adminItemForm").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  if (!isAdmin()) return showToast("Admin access required.");
-
-  const type = adminItemType.value;
-  const title = adminItemTitle.value.trim();
-  const subtitle = adminItemSubtitle.value.trim();
-  const url = adminItemUrl.value.trim();
-  const thumb = adminThumbDataUrl || adminThumbUrl.value.trim();
-  const colName = type === "Mod" ? "mods" : "uploads";
-
-  const payload =
-    type === "Mod"
-      ? {
-          type: "Mod",
-          title,
-          subtitle,
-          url: url || "#",
-          thumb,
-          authorId: currentUser.id,
-          author: currentUser.displayName || currentUser.username
-        }
-      : {
-          type: "PNG",
-          title,
-          thumb,
-          authorId: currentUser.id,
-          author: currentUser.displayName || currentUser.username
-        };
-
-  try {
-    if (editingAdminItem) {
-      await updateDoc(doc(db, editingAdminItem.collectionName, editingAdminItem.id), payload);
-      showToast(`Updated "${title}" live!`);
-    } else {
-      await addDoc(collection(db, colName), {
-        ...payload,
-        createdAt: new Date().toISOString()
-      });
-      showToast(`Published "${title}" live!`);
-    }
-    resetAdminForm();
-  } catch (err) {
-    showToast("Failed to save (keep uploaded image under 700KB).");
-  }
-});
-
-document.querySelectorAll(".admin-tab").forEach((tab) => {
-  tab.addEventListener("click", () => {
-    document.querySelectorAll(".admin-tab").forEach((t) => t.classList.remove("active"));
-    tab.classList.add("active");
-    activeAdminTab = tab.dataset.adminTab;
-    renderAdminManageGrid();
-    lucide.createIcons();
-  });
-});
-
-function renderAdminManageGrid() {
-  const grid = document.getElementById("adminManageGrid");
-  if (!grid || !isAdmin()) return;
-  grid.innerHTML = "";
-
-  const list = activeAdminTab === "mods" ? liveMods : livePngs.filter((p) => p.type === "PNG");
-  const colName = activeAdminTab === "mods" ? "mods" : "uploads";
-
-  if (list.length === 0) {
-    grid.innerHTML = `<div class="empty-card">No ${activeAdminTab === "mods" ? "Mods" : "PNGs"} published yet. Add one above!</div>`;
+async function togglePollVote(poll, optionKey) {
+  if (!currentUser) {
+    openAuthModal("Sign in to vote on polls.", () => togglePollVote(poll, optionKey));
     return;
   }
 
-  list.forEach((item) => {
-    const card = document.createElement("div");
-    card.className = "item-card";
-    const iconName = item.type === "Mod" ? "blocks" : "image";
-    const thumbHTML = item.thumb
-      ? `<img src="${item.thumb}" alt="${item.title}" />`
-      : `<div class="thumb-placeholder"><i data-lucide="${iconName}"></i></div>`;
+  const uid = currentUser.id;
+  const field = optionKey === 1 ? "option1Votes" : "option2Votes";
+  const currentVotes = Array.isArray(poll[field]) ? [...poll[field]] : [];
+  const idx = currentVotes.indexOf(uid);
 
+  if (idx > -1) currentVotes.splice(idx, 1);
+  else currentVotes.push(uid);
+
+  try {
+    await updateDoc(doc(db, "polls", poll.id), { [field]: currentVotes });
+  } catch {
+    showToast("Could not record vote. Check Firestore rules.");
+  }
+}
+
+function renderPolls() {
+  const grid = document.getElementById("pollsGrid");
+  if (!grid) return;
+  grid.innerHTML = "";
+
+  if (livePolls.length === 0) {
+    grid.innerHTML = `<div class="empty-card">No polls available yet.</div>`;
+    return;
+  }
+
+  livePolls.forEach((poll) => {
+    const v1 = Array.isArray(poll.option1Votes) ? poll.option1Votes : [];
+    const v2 = Array.isArray(poll.option2Votes) ? poll.option2Votes : [];
+    const totalVotes = v1.length + v2.length;
+    const uniqueVoters = new Set([...v1, ...v2]).size;
+
+    const pct1 = totalVotes > 0 ? Math.round((v1.length / totalVotes) * 100) : 0;
+    const pct2 = totalVotes > 0 ? Math.round((v2.length / totalVotes) * 100) : 0;
+
+    const voted1 = currentUser && v1.includes(currentUser.id);
+    const voted2 = currentUser && v2.includes(currentUser.id);
+
+    const card = document.createElement("div");
+    card.className = "poll-card";
     card.innerHTML = `
-      <div class="item-thumb">${thumbHTML}</div>
-      <div class="item-body">
-        <div class="item-top">
-          <div class="item-title">${item.title}</div>
-          <span class="item-badge">${item.type}</span>
-        </div>
-        ${item.subtitle ? `<div class="item-sub">${item.subtitle}</div>` : ""}
-        <div class="item-actions">
-          <button type="button" class="btn-icon-sm edit-admin-btn"><i data-lucide="pencil"></i> Edit</button>
-          <button type="button" class="btn-icon-sm danger del-admin-btn"><i data-lucide="trash-2"></i> Delete</button>
-        </div>
+      <div class="poll-question">${poll.question}</div>
+      <div class="poll-options">
+        <button type="button" class="poll-option-btn ${voted1 ? "voted" : ""}" data-opt="1">
+          <div class="poll-progress-fill" style="width:${pct1}%"></div>
+          <div class="poll-option-inner">
+            <div class="poll-option-left">
+              ${poll.option1Img ? `<img src="${poll.option1Img}" class="poll-opt-img" alt="" />` : ""}
+              <span class="poll-opt-label">${poll.option1Text}</span>
+            </div>
+            <span class="poll-opt-pct">${pct1}%</span>
+          </div>
+        </button>
+
+        <button type="button" class="poll-option-btn ${voted2 ? "voted" : ""}" data-opt="2">
+          <div class="poll-progress-fill" style="width:${pct2}%"></div>
+          <div class="poll-option-inner">
+            <div class="poll-option-left">
+              ${poll.option2Img ? `<img src="${poll.option2Img}" class="poll-opt-img" alt="" />` : ""}
+              <span class="poll-opt-label">${poll.option2Text}</span>
+            </div>
+            <span class="poll-opt-pct">${pct2}%</span>
+          </div>
+        </button>
+      </div>
+      <div class="poll-footer">
+        <span>${uniqueVoters} ${uniqueVoters === 1 ? "person" : "people"} voted (${totalVotes} total votes)</span>
+        <span>${poll.pollType === "image" ? "Image Poll" : "Text Poll"}</span>
       </div>
     `;
 
-    card.querySelector(".edit-admin-btn").addEventListener("click", () => {
-      editingAdminItem = { id: item.id, collectionName: colName };
-      adminItemType.value = item.type === "Mod" ? "Mod" : "PNG";
-      adminItemType.disabled = true;
-      toggleAdminFields();
-      adminItemTitle.value = item.title || "";
-      adminItemSubtitle.value = item.subtitle || "";
-      adminItemUrl.value = item.url && item.url !== "#" ? item.url : "";
-      adminThumbUrl.value = item.thumb && item.thumb.startsWith("http") ? item.thumb : "";
-      adminThumbDataUrl = item.thumb && item.thumb.startsWith("data:") ? item.thumb : "";
-      adminFormTitle.textContent = `Edit ${item.type}`;
-      adminSubmitText.textContent = "Update Live";
-      adminCancelEditBtn.classList.remove("hidden");
-      document.getElementById("section-admin").scrollIntoView({ behavior: "smooth" });
-    });
-
-    card.querySelector(".del-admin-btn").addEventListener("click", async () => {
-      if (!confirm(`Delete "${item.title}" permanently?`)) return;
-      await deleteDoc(doc(db, colName, item.id));
-      showToast(`Deleted "${item.title}".`);
-    });
-
+    card.querySelector('[data-opt="1"]').addEventListener("click", () => togglePollVote(poll, 1));
+    card.querySelector('[data-opt="2"]').addEventListener("click", () => togglePollVote(poll, 2));
     grid.appendChild(card);
   });
 }
 
 // ==========================================
-// PROFILE PAGE & EDIT PROFILE
+// COMMUNITY POSTS + LIVE SEARCH WITH X CLEAR
+// ==========================================
+const communitySearchInput = document.getElementById("communitySearchInput");
+const communitySearchClear = document.getElementById("communitySearchClear");
+
+communitySearchInput.addEventListener("input", () => {
+  communitySearchClear.classList.toggle("hidden", communitySearchInput.value.length === 0);
+  renderCommunityPosts();
+  lucide.createIcons();
+});
+
+communitySearchClear.addEventListener("click", () => {
+  communitySearchInput.value = "";
+  communitySearchClear.classList.add("hidden");
+  communitySearchInput.focus();
+  renderCommunityPosts();
+  lucide.createIcons();
+});
+
+function renderCommunityPosts() {
+  const grid = document.getElementById("communityGrid");
+  if (!grid) return;
+  grid.innerHTML = "";
+
+  const term = communitySearchInput.value.trim().toLowerCase();
+  const posts = liveUploads.filter((u) => {
+    if (u.type !== "Community") return false;
+    if (!term) return true;
+    return (u.title || "").toLowerCase().includes(term) || (u.author || "").toLowerCase().includes(term);
+  });
+
+  if (posts.length === 0) {
+    grid.innerHTML = `<div class="empty-card">${term ? "No matching community posts found." : "No community posts yet. Use the Upload button at the top right to share a screenshot or photo!"}</div>`;
+    return;
+  }
+
+  posts.forEach((post) => grid.appendChild(buildItemCard(post)));
+}
+
+// ==========================================
+// PNG PREVIEW & DIRECT DOWNLOAD MODAL
+// ==========================================
+function openPngPreview(item) {
+  activePngPreview = item;
+  document.getElementById("pngPreviewTitle").textContent = item.title || "Minecraft PNG";
+  document.getElementById("pngPreviewImg").src = item.thumb || "";
+  document.getElementById("pngPreviewAuthor").textContent = `Uploaded by ${item.author || "Community"}`;
+  openModal("pngPreviewModal");
+}
+
+document.getElementById("pngDownloadBtn").addEventListener("click", async () => {
+  if (!activePngPreview || !activePngPreview.thumb) {
+    return showToast("No image file available to download.");
+  }
+  const safeName = (activePngPreview.title || "minecraft-png").replace(/[^a-z0-9]/gi, "_").toLowerCase();
+
+  try {
+    if (activePngPreview.thumb.startsWith("data:")) {
+      const a = document.createElement("a");
+      a.href = activePngPreview.thumb;
+      a.download = `${safeName}.png`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    } else {
+      const res = await fetch(activePngPreview.thumb);
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${safeName}.png`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+    showToast("Download started!");
+  } catch {
+    window.open(activePngPreview.thumb, "_blank");
+  }
+});
+
+// ==========================================
+// CATALOG CARDS (TOP-RIGHT SAVE + CLICKABLE PNG)
+// ==========================================
+function buildItemCard(item) {
+  const saved = isItemInAnyCollection(item.id);
+  const card = document.createElement("div");
+  const isPng = item.type === "PNG";
+  const isCommunity = item.type === "Community";
+  card.className = `item-card ${isPng ? "clickable" : ""}`;
+
+  const iconName = item.type === "Mod" ? "blocks" : isCommunity ? "camera" : "image";
+  const thumbHTML = item.thumb
+    ? `<img src="${item.thumb}" alt="${item.title}" />`
+    : `<div class="thumb-placeholder"><i data-lucide="${iconName}"></i></div>`;
+
+  card.innerHTML = `
+    <button type="button" class="card-save-top ${saved ? "saved" : ""}" title="${saved ? "Saved" : "Save to Collection"}">
+      <i data-lucide="${saved ? "bookmark-check" : "bookmark"}"></i>
+    </button>
+    <div class="item-thumb ${isCommunity ? "community-thumb" : ""}">${thumbHTML}</div>
+    <div class="item-body">
+      <div class="item-top">
+        <div class="item-title">${item.title}</div>
+        <span class="item-badge">${isCommunity ? "Post" : item.type}</span>
+      </div>
+      ${item.subtitle ? `<div class="item-sub">${item.subtitle}</div>` : isCommunity ? `<div class="item-sub">by ${item.author || "User"}</div>` : ""}
+      ${item.url ? `<div class="item-actions"><a href="${item.url}" class="btn-link-sm" target="_blank" rel="noopener">Download</a></div>` : ""}
+    </div>
+  `;
+
+  card.querySelector(".card-save-top").addEventListener("click", (e) => {
+    e.stopPropagation();
+    openSavePicker(item);
+  });
+
+  if (isPng) {
+    card.addEventListener("click", () => openPngPreview(item));
+  }
+
+  return card;
+}
+
+function renderMods() {
+  const grid = document.getElementById("modsGrid");
+  if (!grid) return;
+  grid.innerHTML = "";
+  if (liveMods.length === 0) return (grid.innerHTML = `<div class="empty-card">No mods published yet.</div>`);
+  liveMods.forEach((m) => grid.appendChild(buildItemCard(m)));
+}
+
+function renderPngs() {
+  const grid = document.getElementById("pngGrid");
+  if (!grid) return;
+  grid.innerHTML = "";
+  const onlyPngs = liveUploads.filter((m) => m.type === "PNG");
+  if (onlyPngs.length === 0) return (grid.innerHTML = `<div class="empty-card">No Minecraft PNGs uploaded yet.</div>`);
+  onlyPngs.forEach((p) => grid.appendChild(buildItemCard(p)));
+}
+
+// ==========================================
+// PROFILE PAGE (ONLY COMMUNITY POSTS + COLLECTIONS)
 // ==========================================
 function renderProfilePage() {
   const avatarLg = document.getElementById("profileAvatarLg");
@@ -759,39 +720,43 @@ function renderProfilePage() {
   const bioEl = document.getElementById("profileBio");
   const postCountEl = document.getElementById("profilePostCount");
   const colCountEl = document.getElementById("profileColCount");
-  const userPostsGrid = document.getElementById("userPostsGrid");
+  const commGrid = document.getElementById("profileCommunityGrid");
+  const colsWrap = document.getElementById("profileCollectionsWrap");
 
   if (!currentUser) {
     avatarLg.innerHTML = `<i data-lucide="user"></i>`;
     displayNameEl.textContent = "Guest";
     usernameTagEl.textContent = "@guest";
     bioEl.textContent = "Sign in to customize your profile.";
-    postCountEl.textContent = "0 Posts";
+    postCountEl.textContent = "0 Community Posts";
     colCountEl.textContent = "0 Collections";
-    userPostsGrid.innerHTML = `<div class="empty-card">Sign in to see your posts.</div>`;
+    commGrid.innerHTML = `<div class="empty-card">Sign in to see your community posts.</div>`;
+    colsWrap.innerHTML = `<div class="empty-card">Sign in to see your collections.</div>`;
     return;
   }
 
   const shownName = currentUser.displayName || currentUser.username;
-  avatarLg.innerHTML = currentUser.avatar
-    ? `<img src="${currentUser.avatar}" alt="${shownName}" />`
-    : shownName.charAt(0).toUpperCase();
-
+  avatarLg.innerHTML = currentUser.avatar ? `<img src="${currentUser.avatar}" alt="${shownName}" />` : shownName.charAt(0).toUpperCase();
   displayNameEl.textContent = shownName;
   usernameTagEl.textContent = `@${currentUser.username}`;
   bioEl.textContent = currentUser.bio || "No bio added yet.";
 
-  const myPosts = livePngs.filter((item) => item.authorId === currentUser.id);
-  postCountEl.textContent = `${myPosts.length} ${myPosts.length === 1 ? "Post" : "Posts"}`;
+  const myCommunityPosts = liveUploads.filter((item) => item.type === "Community" && item.authorId === currentUser.id);
   const cols = currentUser.collections || [];
+
+  postCountEl.textContent = `${myCommunityPosts.length} Community ${myCommunityPosts.length === 1 ? "Post" : "Posts"}`;
   colCountEl.textContent = `${cols.length} ${cols.length === 1 ? "Collection" : "Collections"}`;
 
-  userPostsGrid.innerHTML = "";
-  if (myPosts.length === 0) {
-    userPostsGrid.innerHTML = `<div class="empty-card">You haven't uploaded any posts yet.</div>`;
+  // 1. Community Posts
+  commGrid.innerHTML = "";
+  if (myCommunityPosts.length === 0) {
+    commGrid.innerHTML = `<div class="empty-card">You haven't shared any community posts yet.</div>`;
   } else {
-    myPosts.forEach((post) => userPostsGrid.appendChild(buildItemCard(post)));
+    myCommunityPosts.forEach((post) => commGrid.appendChild(buildItemCard(post)));
   }
+
+  // 2. Collections
+  renderCollectionsInto(colsWrap);
 }
 
 document.getElementById("openEditProfileBtn").addEventListener("click", () => {
@@ -808,34 +773,22 @@ document.getElementById("editAvatarInput").addEventListener("change", (e) => {
   const file = e.target.files[0];
   if (!file) return;
   const reader = new FileReader();
-  reader.onload = (ev) => {
-    pendingAvatarDataUrl = ev.target.result;
-  };
+  reader.onload = (ev) => { pendingAvatarDataUrl = ev.target.result; };
   reader.readAsDataURL(file);
 });
 
 document.getElementById("editProfileForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!currentUser) return;
-
   const displayName = document.getElementById("editNameInput").value.trim();
   const username = document.getElementById("editUsernameInput").value.trim();
   const bio = document.getElementById("editBioInput").value.trim();
 
   try {
     await updateDoc(doc(db, "users", currentUser.id), {
-      displayName,
-      username,
-      usernameLower: username.toLowerCase(),
-      bio,
-      avatar: pendingAvatarDataUrl || ""
+      displayName, username, usernameLower: username.toLowerCase(), bio, avatar: pendingAvatarDataUrl || ""
     });
-    currentUser.displayName = displayName;
-    currentUser.username = username;
-    currentUser.usernameLower = username.toLowerCase();
-    currentUser.bio = bio;
-    currentUser.avatar = pendingAvatarDataUrl || "";
-
+    currentUser = { ...currentUser, displayName, username, usernameLower: username.toLowerCase(), bio, avatar: pendingAvatarDataUrl || "" };
     closeModal("editProfileModal");
     refreshAllUI();
     showToast("Profile updated!");
@@ -849,9 +802,7 @@ document.getElementById("editProfileForm").addEventListener("submit", async (e) 
 // ==========================================
 async function saveCollectionsToFirestore() {
   if (!currentUser) return;
-  await updateDoc(doc(db, "users", currentUser.id), {
-    collections: currentUser.collections
-  });
+  await updateDoc(doc(db, "users", currentUser.id), { collections: currentUser.collections });
 }
 
 function isItemInAnyCollection(itemId) {
@@ -885,20 +836,13 @@ function renderSavePickerList() {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = `picker-item ${alreadyIn ? "in-col" : ""}`;
-    btn.innerHTML = `
-      <span>${col.name} (${(col.items || []).length})</span>
-      <span>${alreadyIn ? "✓ Saved" : "+ Add"}</span>
-    `;
+    btn.innerHTML = `<span>${col.name} (${(col.items || []).length})</span><span>${alreadyIn ? "✓ Saved" : "+ Add"}</span>`;
     btn.addEventListener("click", async () => {
       col.items = col.items || [];
       const idx = col.items.findIndex((i) => i.id === pickerTargetItem.id);
       let added = false;
-      if (idx > -1) {
-        col.items.splice(idx, 1);
-      } else {
-        col.items.unshift(pickerTargetItem);
-        added = true;
-      }
+      if (idx > -1) col.items.splice(idx, 1);
+      else { col.items.unshift(pickerTargetItem); added = true; }
       await saveCollectionsToFirestore();
       renderSavePickerList();
       refreshAllUI();
@@ -949,20 +893,12 @@ document.getElementById("collectionModalForm").addEventListener("submit", async 
   showToast(editingCollectionId ? "Collection renamed!" : `Collection "${name}" created!`);
 });
 
-function renderCollectionsPage() {
-  const container = document.getElementById("collectionsContainer");
+function renderCollectionsInto(container) {
   container.innerHTML = "";
-
-  if (!currentUser) {
-    container.innerHTML = `<div class="empty-card">Sign in to create and manage your collections.</div>`;
-    return;
-  }
+  if (!currentUser) return (container.innerHTML = `<div class="empty-card">Sign in to create and manage your collections.</div>`);
 
   const cols = currentUser.collections || [];
-  if (cols.length === 0) {
-    container.innerHTML = `<div class="empty-card">No collections yet. Click "Create Collection" above to start organizing!</div>`;
-    return;
-  }
+  if (cols.length === 0) return (container.innerHTML = `<div class="empty-card">No collections yet.</div>`);
 
   cols.forEach((col) => {
     const block = document.createElement("div");
@@ -971,10 +907,7 @@ function renderCollectionsPage() {
     const header = document.createElement("div");
     header.className = "collection-block-header";
     header.innerHTML = `
-      <div class="collection-title-wrap">
-        <i data-lucide="folder"></i>
-        <h3>${col.name}</h3>
-      </div>
+      <div class="collection-title-wrap"><i data-lucide="folder"></i><h3>${col.name}</h3></div>
       <div class="collection-actions">
         <button type="button" class="btn-icon-sm rename-btn"><i data-lucide="pencil"></i> Rename</button>
         <button type="button" class="btn-icon-sm danger delete-btn"><i data-lucide="trash-2"></i> Delete</button>
@@ -997,9 +930,8 @@ function renderCollectionsPage() {
 
     const grid = document.createElement("div");
     grid.className = "cards-grid";
-
     if (!col.items || col.items.length === 0) {
-      grid.innerHTML = `<div class="empty-card">No items in this collection yet. Click Save on any Mod or PNG to add it here.</div>`;
+      grid.innerHTML = `<div class="empty-card">No items in this collection yet.</div>`;
     } else {
       col.items.forEach((item) => grid.appendChild(buildItemCard(item)));
     }
@@ -1010,65 +942,12 @@ function renderCollectionsPage() {
   });
 }
 
-// ==========================================
-// CATALOG RENDERING (LIVE MODS & PNGS)
-// ==========================================
-function buildItemCard(item) {
-  const saved = isItemInAnyCollection(item.id);
-  const card = document.createElement("div");
-  card.className = "item-card";
-
-  const iconName = item.type === "Mod" ? "blocks" : "image";
-  const thumbHTML = item.thumb
-    ? `<img src="${item.thumb}" alt="${item.title}" />`
-    : `<div class="thumb-placeholder"><i data-lucide="${iconName}"></i></div>`;
-
-  card.innerHTML = `
-    <div class="item-thumb">${thumbHTML}</div>
-    <div class="item-body">
-      <div class="item-top">
-        <div class="item-title">${item.title}</div>
-        <span class="item-badge">${item.type}</span>
-      </div>
-      ${item.subtitle ? `<div class="item-sub">${item.subtitle}</div>` : ""}
-      <div class="item-actions">
-        <button type="button" class="btn-save ${saved ? "saved" : ""}">
-          <i data-lucide="${saved ? "bookmark-check" : "bookmark"}"></i>
-          <span>${saved ? "Saved" : "Save"}</span>
-        </button>
-        ${item.url ? `<a href="${item.url}" class="btn-link-sm" target="_blank" rel="noopener">Download</a>` : ""}
-      </div>
-    </div>
-  `;
-
-  card.querySelector(".btn-save").addEventListener("click", () => openSavePicker(item));
-  return card;
-}
-
-function renderMods() {
-  const grid = document.getElementById("modsGrid");
-  grid.innerHTML = "";
-  if (liveMods.length === 0) {
-    grid.innerHTML = `<div class="empty-card">No mods published yet.</div>`;
-    return;
-  }
-  liveMods.forEach((m) => grid.appendChild(buildItemCard(m)));
-}
-
-function renderPngs() {
-  const grid = document.getElementById("pngGrid");
-  grid.innerHTML = "";
-  const onlyPngs = livePngs.filter((m) => m.type === "PNG");
-
-  if (onlyPngs.length === 0) {
-    grid.innerHTML = `<div class="empty-card">No Minecraft PNGs uploaded yet.</div>`;
-    return;
-  }
-  onlyPngs.forEach((p) => grid.appendChild(buildItemCard(p)));
+function renderCollectionsPage() {
+  renderCollectionsInto(document.getElementById("collectionsContainer"));
 }
 
 // ==========================================
-// UPLOAD MODAL (TOPBAR)
+// UPLOAD MODAL (PNG & COMMUNITY POST — IMAGES ONLY)
 // ==========================================
 const uploadForm = document.getElementById("uploadForm");
 const uploadTitleInput = document.getElementById("uploadTitle");
@@ -1081,18 +960,17 @@ let currentFileDataUrl = "";
 
 function openUploadModal(type) {
   if (!currentUser) {
-    openAuthModal(`Sign in to upload ${type} files.`, () => openUploadModal(type));
+    openAuthModal(`Sign in to upload ${type === "Community" ? "a Community Post" : "PNGs"}.`, () => openUploadModal(type));
     return;
   }
   currentUploadType = type;
-  document.getElementById("uploadModalTitle").textContent = `Upload ${type}`;
+  document.getElementById("uploadModalTitle").textContent = type === "Community" ? "Upload Community Post" : "Upload PNG";
   uploadForm.reset();
   currentFileDataUrl = "";
   uploadPreviewImg.style.display = "none";
   uploadPreviewImg.src = "";
   previewPlaceholder.style.display = "block";
-  previewPlaceholder.textContent = "File preview will appear here";
-  uploadFileInput.accept = type === "Media" ? "image/*,video/*" : "image/*";
+  previewPlaceholder.textContent = "Image preview will appear here";
   openModal("uploadModal");
 }
 
@@ -1103,56 +981,54 @@ document.querySelectorAll("[data-upload-type]").forEach((btn) => {
 uploadFileInput.addEventListener("change", (e) => {
   const file = e.target.files[0];
   if (!file) return;
-  if (file.type.startsWith("image/")) {
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      currentFileDataUrl = ev.target.result;
-      uploadPreviewImg.src = currentFileDataUrl;
-      uploadPreviewImg.style.display = "block";
-      previewPlaceholder.style.display = "none";
-    };
-    reader.readAsDataURL(file);
-  } else {
-    currentFileDataUrl = "";
-    uploadPreviewImg.style.display = "none";
-    previewPlaceholder.style.display = "block";
-    previewPlaceholder.textContent = `Selected: ${file.name}`;
+  if (!file.type.startsWith("image/")) {
+    uploadFileInput.value = "";
+    return showToast("Only photos, screenshots, and images are allowed (no videos).");
   }
+  if (file.size > 700 * 1024) {
+    uploadFileInput.value = "";
+    return showToast("Image too large! Please keep under 700KB.");
+  }
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    currentFileDataUrl = ev.target.result;
+    uploadPreviewImg.src = currentFileDataUrl;
+    uploadPreviewImg.style.display = "block";
+    previewPlaceholder.style.display = "none";
+  };
+  reader.readAsDataURL(file);
 });
 
 uploadForm.addEventListener("submit", async (e) => {
   e.preventDefault();
-  if (!currentUser) return;
+  if (!currentUser || !currentFileDataUrl) return showToast("Please select an image.");
   const title = uploadTitleInput.value.trim();
 
   try {
     await addDoc(collection(db, "uploads"), {
       type: currentUploadType,
       title,
-      thumb: currentFileDataUrl || "",
+      thumb: currentFileDataUrl,
       authorId: currentUser.id,
       author: currentUser.displayName || currentUser.username,
       createdAt: new Date().toISOString()
     });
     closeModal("uploadModal");
-    if (currentUploadType === "PNG") switchSection("pngs");
-    showToast(`${currentUploadType} "${title}" uploaded!`);
+    switchSection(currentUploadType === "Community" ? "community" : "pngs");
+    showToast(`${currentUploadType === "Community" ? "Community Post" : "PNG"} "${title}" uploaded!`);
   } catch {
-    showToast("Upload failed (keep image under 700KB for Firestore).");
+    showToast("Upload failed (keep image under 700KB).");
   }
 });
 
 // ==========================================
 // SETTINGS: TABS, APPEARANCE, LANGUAGE, MANAGE ACCOUNT
 // ==========================================
-const settingsTabs = document.querySelectorAll(".settings-tab");
-const settingsPanels = document.querySelectorAll(".settings-panel");
-
-settingsTabs.forEach((tab) => {
+document.querySelectorAll(".settings-tab").forEach((tab) => {
   tab.addEventListener("click", () => {
     const target = tab.dataset.settingsTab;
-    settingsTabs.forEach((t) => t.classList.toggle("active", t === tab));
-    settingsPanels.forEach((p) => p.classList.toggle("active", p.id === `panel-${target}`));
+    document.querySelectorAll(".settings-tab").forEach((t) => t.classList.toggle("active", t === tab));
+    document.querySelectorAll(".settings-panel").forEach((p) => p.classList.toggle("active", p.id === `panel-${target}`));
   });
 });
 
@@ -1188,7 +1064,6 @@ document.getElementById("passwordForm").addEventListener("submit", async (e) => 
   const newPassword = document.getElementById("newPassword").value;
   const confirmPassword = document.getElementById("confirmPassword").value;
   if (newPassword !== confirmPassword) return showToast("New passwords do not match!");
-
   try {
     await updatePassword(auth.currentUser, newPassword);
     closeModal("changePassModal");
@@ -1205,8 +1080,7 @@ document.getElementById("openDeleteModalBtn").addEventListener("click", () => {
 
 document.getElementById("confirmDeleteBtn").addEventListener("click", async () => {
   try {
-    const uid = currentUser.id;
-    await deleteDoc(doc(db, "users", uid));
+    await deleteDoc(doc(db, "users", currentUser.id));
     await deleteUser(auth.currentUser);
     closeModal("deleteModal");
     currentUser = null;
@@ -1249,12 +1123,8 @@ systemThemeToggle.addEventListener("change", () => {
   const useSystem = systemThemeToggle.checked;
   localStorage.setItem("mh_use_system_theme", String(useSystem));
   themeOptionsBox.classList.toggle("disabled", useSystem);
-  if (useSystem) {
-    syncSystemTheme();
-    showToast("Using system theme");
-  } else {
-    applyTheme(localStorage.getItem("mh_theme") || "dark");
-  }
+  if (useSystem) { syncSystemTheme(); showToast("Using system theme"); }
+  else applyTheme(localStorage.getItem("mh_theme") || "dark");
 });
 
 systemPref.addEventListener("change", syncSystemTheme);
@@ -1267,7 +1137,6 @@ systemPref.addEventListener("change", syncSystemTheme);
   else applyTheme(localStorage.getItem("mh_theme") || "dark");
 })();
 
-// Language
 document.querySelectorAll(".lang-option").forEach((option) => {
   option.querySelector("input").addEventListener("change", () => {
     document.querySelectorAll(".lang-option").forEach((opt) => opt.classList.remove("active"));
