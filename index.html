@@ -6,7 +6,7 @@
   <title>MinecraftHangout</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  ,<link rel="icon" type="image/png" href="images.jpeg">
+  <link rel="icon" type="image/png" href="images.jpeg" />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://unpkg.com/lucide@latest"></script>
   <link rel="stylesheet" href="style.css" />
@@ -28,7 +28,7 @@
     </div>
 
     <div class="topbar-actions">
-      <!-- UPLOAD DROPDOWN -->
+      <!-- UPLOAD DROPDOWN (ONLY PNG & COMMUNITY POST) -->
       <div class="dropdown" id="uploadDropdown">
         <button class="btn-upload" id="uploadMenuBtn" type="button">
           <i data-lucide="upload"></i>
@@ -38,15 +38,11 @@
         <div class="dropdown-menu">
           <button class="dropdown-item" data-upload-type="PNG">
             <i data-lucide="image"></i>
-            <span>Upload PNG</span>
+            <span>PNGs</span>
           </button>
-          <button class="dropdown-item" data-upload-type="Wallpaper">
-            <i data-lucide="monitor"></i>
-            <span>Upload Wallpaper</span>
-          </button>
-          <button class="dropdown-item" data-upload-type="Media">
-            <i data-lucide="film"></i>
-            <span>Upload Media</span>
+          <button class="dropdown-item" data-upload-type="Community">
+            <i data-lucide="camera"></i>
+            <span>Community Post</span>
           </button>
         </div>
       </div>
@@ -93,6 +89,14 @@
         <i data-lucide="layers"></i>
         <span>Minecraft PNGs</span>
       </button>
+      <button class="nav-item" data-section="polls">
+        <i data-lucide="bar-chart-2"></i>
+        <span>Polls</span>
+      </button>
+      <button class="nav-item" data-section="community">
+        <i data-lucide="images"></i>
+        <span>Community Post</span>
+      </button>
       <button class="nav-item" data-section="collections">
         <i data-lucide="folder-heart"></i>
         <span>Collections</span>
@@ -100,11 +104,6 @@
       <button class="nav-item" data-section="settings">
         <i data-lucide="settings"></i>
         <span>Settings</span>
-      </button>
-      <!-- ADMIN ONLY LINK (HIDDEN FOR NORMAL USERS) -->
-      <button class="nav-item admin-nav-item hidden" id="adminNavBtn" data-section="admin">
-        <i data-lucide="shield-alert"></i>
-        <span>Admin Panel</span>
       </button>
     </nav>
   </aside>
@@ -117,7 +116,7 @@
         <!-- HOME SECTION CONTENT GOES HERE -->
       </section>
 
-      <!-- 2. MODS SECTION -->
+      <!-- 2. MODS / PRODUCTS SECTION -->
       <section class="page-section" id="section-mods">
         <div class="section-header">
           <h1>Mods</h1>
@@ -130,17 +129,44 @@
       <section class="page-section" id="section-pngs">
         <div class="section-header">
           <h1>Minecraft PNGs</h1>
-          <p>Transparent renders, icons, and community PNG uploads.</p>
+          <p>Click any PNG card to preview and download. Use the top-right bookmark to save to a collection.</p>
         </div>
         <div class="cards-grid" id="pngGrid"></div>
       </section>
 
-      <!-- 4. COLLECTIONS SECTION -->
+      <!-- 4. POLLS SECTION (ADMIN POSTED ONLY) -->
+      <section class="page-section" id="section-polls">
+        <div class="section-header">
+          <h1>Polls</h1>
+          <p>Vote on community polls. You can vote for one or both options!</p>
+        </div>
+        <div class="polls-grid" id="pollsGrid"></div>
+      </section>
+
+      <!-- 5. COMMUNITY POST SECTION (IMAGES ONLY + SEARCH BAR WITH X) -->
+      <section class="page-section" id="section-community">
+        <div class="section-header">
+          <h1>Community Post</h1>
+          <p>Screenshots, builds, and Minecraft photos shared by the community.</p>
+        </div>
+
+        <div class="search-bar-wrap">
+          <i data-lucide="search" class="search-bar-icon"></i>
+          <input type="text" id="communitySearchInput" placeholder="Search community posts by title or author..." />
+          <button type="button" class="search-clear-btn hidden" id="communitySearchClear" title="Clear search" aria-label="Clear search">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+
+        <div class="cards-grid" id="communityGrid"></div>
+      </section>
+
+      <!-- 6. COLLECTIONS SECTION -->
       <section class="page-section" id="section-collections">
         <div class="section-header row-between">
           <div>
             <h1>Collections</h1>
-            <p>Organize your favorite Minecraft mods and PNGs.</p>
+            <p>Organize your favorite Minecraft mods, PNGs, and community posts.</p>
           </div>
           <button class="btn-primary" id="openCreateColBtn" type="button">
             <i data-lucide="folder-plus"></i>
@@ -150,7 +176,7 @@
         <div id="collectionsContainer"></div>
       </section>
 
-      <!-- 5. PROFILE SECTION -->
+      <!-- 7. PROFILE SECTION (COMMUNITY POSTS + COLLECTIONS) -->
       <section class="page-section" id="section-profile">
         <div class="profile-hero-card">
           <div class="profile-hero-left">
@@ -162,7 +188,7 @@
               <div class="profile-username-tag" id="profileUsernameTag">@guest</div>
               <p class="profile-bio" id="profileBio">No bio added yet.</p>
               <div class="profile-stats">
-                <span id="profilePostCount">0 Posts</span>
+                <span id="profilePostCount">0 Community Posts</span>
                 <span class="dot">•</span>
                 <span id="profileColCount">0 Collections</span>
               </div>
@@ -174,13 +200,20 @@
           </button>
         </div>
 
-        <div class="profile-posts-wrap">
-          <h2 class="sub-heading">Your Posts</h2>
-          <div class="cards-grid" id="userPostsGrid"></div>
+        <!-- PROFILE SECTION 1: COMMUNITY POSTS -->
+        <div class="profile-section-block">
+          <h2 class="sub-heading">Community Posts</h2>
+          <div class="cards-grid" id="profileCommunityGrid"></div>
+        </div>
+
+        <!-- PROFILE SECTION 2: COLLECTIONS -->
+        <div class="profile-section-block">
+          <h2 class="sub-heading">Collections</h2>
+          <div id="profileCollectionsWrap"></div>
         </div>
       </section>
 
-      <!-- 6. SETTINGS SECTION -->
+      <!-- 8. SETTINGS SECTION -->
       <section class="page-section" id="section-settings">
         <div class="section-header">
           <h1>Settings</h1>
@@ -319,112 +352,30 @@
           </div>
         </div>
       </section>
-
-      <!-- 7. ADMIN PANEL SECTION (ADMIN ONLY) -->
-      <section class="page-section" id="section-admin">
-        <div class="section-header row-between">
-          <div>
-            <h1>Admin Panel</h1>
-            <p>Manage Mods and Minecraft PNGs in real time from PC or Mobile.</p>
-          </div>
-          <div class="live-status-pill">
-            <span class="live-dot"></span>
-            <span>Live Sync</span>
-            <span class="live-clock" id="adminLiveClock">--:--:--</span>
-          </div>
-        </div>
-
-        <!-- STATS CARDS -->
-        <div class="admin-stats-grid">
-          <div class="stat-card">
-            <div class="stat-icon"><i data-lucide="blocks"></i></div>
-            <div>
-              <div class="stat-label">Total Mods</div>
-              <div class="stat-value" id="statTotalMods">0</div>
-            </div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-icon"><i data-lucide="layers"></i></div>
-            <div>
-              <div class="stat-label">Total PNGs</div>
-              <div class="stat-value" id="statTotalPngs">0</div>
-            </div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-icon"><i data-lucide="users"></i></div>
-            <div>
-              <div class="stat-label">Registered Users</div>
-              <div class="stat-value" id="statTotalUsers">0</div>
-            </div>
-          </div>
-        </div>
-
-        <!-- ADD / EDIT FORM CARD -->
-        <div class="admin-card">
-          <div class="admin-card-header">
-            <h2 id="adminFormTitle">Add New Item</h2>
-            <button type="button" class="btn-secondary hidden" id="adminCancelEditBtn">Cancel Edit</button>
-          </div>
-
-          <form id="adminItemForm" class="admin-form">
-            <div class="admin-form-grid">
-              <div class="form-group">
-                <label for="adminItemType">Category</label>
-                <select id="adminItemType">
-                  <option value="Mod">Mod (with Download / LinkPays URL)</option>
-                  <option value="PNG">Minecraft PNG</option>
-                </select>
-              </div>
-
-              <div class="form-group">
-                <label for="adminItemTitle">Title</label>
-                <input type="text" id="adminItemTitle" placeholder="e.g., Sodium FPS Mod 1.21" required />
-              </div>
-            </div>
-
-            <div class="form-group" id="adminSubtitleGroup">
-              <label for="adminItemSubtitle">Short Description</label>
-              <input type="text" id="adminItemSubtitle" placeholder="e.g., Best FPS booster for Java Edition" />
-            </div>
-
-            <div class="form-group" id="adminUrlGroup">
-              <label for="adminItemUrl">Download / LinkPays URL</label>
-              <input type="url" id="adminItemUrl" placeholder="https://linkpays.in/..." />
-            </div>
-
-            <div class="admin-form-grid">
-              <div class="form-group">
-                <label for="adminThumbFile">Upload Image (Phone / PC, under 700KB)</label>
-                <input type="file" id="adminThumbFile" accept="image/*" />
-              </div>
-
-              <div class="form-group">
-                <label for="adminThumbUrl">Or Paste Image URL</label>
-                <input type="url" id="adminThumbUrl" placeholder="https://..." />
-              </div>
-            </div>
-
-            <button type="submit" class="btn-primary" id="adminSubmitBtn">
-              <i data-lucide="plus-circle"></i>
-              <span id="adminSubmitText">Publish Live</span>
-            </button>
-          </form>
-        </div>
-
-        <!-- MANAGE PUBLISHED ITEMS -->
-        <div class="admin-card">
-          <div class="admin-card-header">
-            <h2>Manage Live Content</h2>
-            <div class="admin-tabs">
-              <button type="button" class="admin-tab active" data-admin-tab="mods">Mods</button>
-              <button type="button" class="admin-tab" data-admin-tab="pngs">PNGs</button>
-            </div>
-          </div>
-
-          <div class="cards-grid" id="adminManageGrid"></div>
-        </div>
-      </section>
     </main>
+  </div>
+
+  <!-- PNG PREVIEW & DOWNLOAD MODAL -->
+  <div class="modal-backdrop" id="pngPreviewModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="pngPreviewTitle">PNG Preview</h3>
+        <button class="icon-close" data-close-modal="pngPreviewModal" type="button"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="png-modal-preview">
+          <img id="pngPreviewImg" alt="Preview" />
+        </div>
+        <p class="modal-text" id="pngPreviewAuthor" style="margin-bottom: 14px;"></p>
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" data-close-modal="pngPreviewModal">Close</button>
+          <button type="button" class="btn-primary" id="pngDownloadBtn">
+            <i data-lucide="download"></i>
+            <span>Download</span>
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- LOGOUT CONFIRMATION MODAL -->
@@ -665,14 +616,14 @@
         <p class="modal-text" id="savePickerItemTitle">Choose a collection for this item:</p>
         <div class="picker-list" id="savePickerList"></div>
         <form id="quickCreateColForm" class="inline-form" style="margin-top: 14px;">
-          <input type="text" id="quickColName" placeholder="Or create new collection..." required />
-          <button type="submit" class="btn-primary">Add</button>
+          <input type="text" id="quickColName" placeholder="Create new collection..." required />
+          <button type="submit" class="btn-primary">Create</button>
         </form>
       </div>
     </div>
   </div>
 
-  <!-- UPLOAD MODAL -->
+  <!-- UPLOAD MODAL (IMAGES ONLY) -->
   <div class="modal-backdrop" id="uploadModal">
     <div class="modal">
       <div class="modal-header">
@@ -685,11 +636,11 @@
           <input type="text" id="uploadTitle" placeholder="e.g., Diamond Sword Render" required />
         </div>
         <div class="form-group">
-          <label for="uploadFile">Select File</label>
+          <label for="uploadFile">Select Photo / Screenshot / Image (under 700KB)</label>
           <input type="file" id="uploadFile" accept="image/*" required />
         </div>
         <div class="preview-box" id="uploadPreviewBox">
-          <span id="previewPlaceholder">File preview will appear here</span>
+          <span id="previewPlaceholder">Image preview will appear here</span>
           <img id="uploadPreviewImg" alt="Preview" />
         </div>
         <div class="modal-footer">
