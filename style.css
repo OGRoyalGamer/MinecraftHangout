@@ -1,310 +1,355 @@
-:root {
-  --bg-body: #14161a; --bg-surface: #1c1f26; --bg-elevated: #242832; --bg-hover: #2c313d;
-  --border: #2e3340; --text-main: #f1f5f9; --text-muted: #94a3b8;
-  --accent: #00c2ff; --accent-hover: #00a8de; --accent-soft: rgba(0, 194, 255, 0.14);
-  --success: #22c55e; --success-soft: rgba(34, 197, 94, 0.14);
-  --danger: #ef4444; --danger-hover: #dc2626; --danger-soft: rgba(239, 68, 68, 0.12);
-  --modrinth: #1bd96a; --curseforge: #f16436;
-  --radius: 12px; --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
-  --sidebar-width: 250px; --topbar-height: 64px;
-}
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MinecraftHangout</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="icon" type="image/png" href="images.jpeg" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="maintenance-screen hidden" id="maintenanceScreen">
+    <div class="maintenance-card">
+      <i data-lucide="wrench" class="maint-icon"></i>
+      <h1>Under Maintenance</h1>
+      <p id="maintenanceScreenMsg">We are upgrading MinecraftHangout. Back soon!</p>
+    </div>
+  </div>
 
-[data-theme="light"] {
-  --bg-body: #f1f5f9; --bg-surface: #ffffff; --bg-elevated: #f8fafc; --bg-hover: #e2e8f0;
-  --border: #dce3ec; --text-main: #0f172a; --text-muted: #64748b;
-  --accent: #0284c7; --accent-hover: #0369a1; --accent-soft: rgba(2, 132, 199, 0.12);
-  --shadow: 0 10px 28px rgba(15, 23, 42, 0.1);
-}
+  <div class="announcement-banner hidden" id="announcementBanner">
+    <span id="announcementText"></span>
+    <a id="announcementLink" href="#" target="_blank" rel="noopener" class="hidden">Learn More →</a>
+  </div>
 
-* { margin: 0; padding: 0; box-sizing: border-box; font-family: "Plus Jakarta Sans", sans-serif; }
-html, body { width: 100%; max-width: 100%; overflow-x: hidden; }
-body { background: var(--bg-body); color: var(--text-main); min-height: 100vh; transition: background 0.2s, color 0.2s; }
-.hidden { display: none !important; }
+  <!-- TOP NAVBAR -->
+  <header class="topbar" id="topbar">
+    <div class="topbar-left">
+      <button class="menu-toggle-btn" id="menuToggleBtn" type="button" title="Toggle Menu (Ctrl + B)"><i data-lucide="menu"></i></button>
+      <div class="brand">
+        <div class="logo-placeholder"></div>
+        <span class="brand-name">Minecraft<span id="hangoutRefresh" class="hangout-link">Hangout</span></span>
+      </div>
+    </div>
 
-/* MAINTENANCE & ANNOUNCEMENT */
-.maintenance-screen { position: fixed; inset: 0; background: var(--bg-body); z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 20px; text-align: center; }
-.maintenance-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 18px; padding: 36px 28px; max-width: 440px; }
-.maint-icon { width: 48px; height: 48px; color: var(--accent); margin-bottom: 14px; }
-.announcement-banner { position: fixed; top: var(--topbar-height); left: 0; right: 0; z-index: 115; background: var(--accent); color: #07131a; padding: 8px 16px; font-size: 0.85rem; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; }
-.announcement-banner a { color: #07131a; text-decoration: underline; }
+    <div class="topbar-actions">
+      <!-- UPLOAD DROPDOWN (ONLY COMMUNITY POST & CREATE COLLECTION) -->
+      <div class="dropdown" id="uploadDropdown">
+        <button class="btn-upload" id="uploadMenuBtn" type="button">
+          <i data-lucide="upload"></i>
+          <span class="upload-btn-text">Upload</span>
+          <i data-lucide="chevron-down" class="chevron"></i>
+        </button>
+        <div class="dropdown-menu">
+          <button class="dropdown-item" id="navUploadCommunityBtn"><i data-lucide="camera"></i><span>Community Post</span></button>
+          <button class="dropdown-item" id="navCreateCollectionBtn"><i data-lucide="folder-plus"></i><span>Create Collection</span></button>
+        </div>
+      </div>
 
-/* TOPBAR */
-.topbar { height: var(--topbar-height); width: 100%; background: var(--bg-surface); border-bottom: 1px solid var(--border); padding: 0 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; position: fixed; top: 0; left: 0; right: 0; z-index: 120; }
-.topbar-left, .topbar-actions { display: flex; align-items: center; gap: 12px; }
-.menu-toggle-btn { width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-elevated); color: var(--text-main); display: flex; align-items: center; justify-content: center; cursor: pointer; }
-.menu-toggle-btn:hover, body.sidebar-open .menu-toggle-btn { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
-.brand { display: flex; align-items: center; gap: 10px; }
-.logo-placeholder { width: 36px; height: 36px; border-radius: 10px; border: 2px dashed var(--border); background: var(--bg-elevated); overflow: hidden; }
-.brand-name { font-size: 1.12rem; font-weight: 800; white-space: nowrap; }
-.hangout-link { color: var(--accent); cursor: pointer; }
+      <!-- PROFILE DROPDOWN -->
+      <div class="dropdown" id="profileDropdown">
+        <button class="profile-btn" id="profileMenuBtn" type="button" title="Profile"><i data-lucide="user"></i></button>
+        <div class="dropdown-menu">
+          <button class="dropdown-item" id="openProfileBtn"><i data-lucide="user-circle"></i><span>Profile</span></button>
+          <div class="dropdown-divider"></div>
+          <button class="dropdown-item" id="openSignInBtn"><i data-lucide="log-in"></i><span>Sign In</span></button>
+          <button class="dropdown-item danger hidden" id="logoutBtn"><i data-lucide="log-out"></i><span>Logout</span></button>
+        </div>
+      </div>
+    </div>
+  </header>
 
-/* DROPDOWNS */
-.dropdown { position: relative; }
-.btn-upload { display: flex; align-items: center; gap: 8px; background: var(--accent); color: #07131a; border: none; padding: 9px 14px; border-radius: 10px; font-weight: 700; font-size: 0.9rem; cursor: pointer; }
-[data-theme="light"] .btn-upload { color: #fff; }
-.btn-upload svg { width: 17px; height: 17px; }
-.profile-btn { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--border); background: var(--bg-elevated); color: var(--text-main); display: flex; align-items: center; justify-content: center; cursor: pointer; font-weight: 800; overflow: hidden; }
-.profile-btn img { width: 100%; height: 100%; object-fit: cover; }
-.profile-btn.signed-in { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
-.dropdown-menu { position: absolute; right: 0; top: calc(100% + 10px); min-width: 195px; background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 6px; box-shadow: var(--shadow); display: none; flex-direction: column; gap: 2px; z-index: 150; }
-.dropdown.open .dropdown-menu { display: flex; }
-.dropdown-item { width: 100%; border: none; background: transparent; color: var(--text-main); padding: 10px 12px; border-radius: 8px; display: flex; align-items: center; gap: 10px; font-size: 0.9rem; font-weight: 500; cursor: pointer; text-align: left; }
-.dropdown-item:hover { background: var(--bg-hover); }
-.dropdown-item svg { width: 17px; height: 17px; color: var(--text-muted); }
-.dropdown-item.danger, .dropdown-item.danger svg { color: var(--danger); }
-.dropdown-divider { height: 1px; background: var(--border); margin: 4px 0; }
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
 
-/* SIDEBAR */
-.sidebar { position: fixed; top: var(--topbar-height); left: 0; bottom: 0; width: var(--sidebar-width); background: var(--bg-surface); border-right: 1px solid var(--border); padding: 18px 14px; display: flex; flex-direction: column; transform: translateX(-100%); transition: transform 0.25s ease; z-index: 110; overflow-y: auto; }
-body.sidebar-open .sidebar { transform: translateX(0); }
-.sidebar-backdrop { position: fixed; inset: var(--topbar-height) 0 0 0; background: rgba(0, 0, 0, 0.55); opacity: 0; pointer-events: none; transition: opacity 0.24s; z-index: 100; display: none; }
-.nav-list { display: flex; flex-direction: column; gap: 6px; }
-.nav-item { width: 100%; border: none; background: transparent; color: var(--text-muted); padding: 11px 14px; border-radius: 10px; display: flex; align-items: center; gap: 12px; font-size: 0.95rem; font-weight: 600; cursor: pointer; }
-.nav-item svg { width: 19px; height: 19px; flex-shrink: 0; }
-.nav-item:hover { background: var(--bg-hover); color: var(--text-main); }
-.nav-item.active { background: var(--accent-soft); color: var(--accent); }
+  <aside class="sidebar" id="sidebar">
+    <nav class="nav-list">
+      <button class="nav-item active" data-section="home"><i data-lucide="home"></i><span>Home</span></button>
+      <button class="nav-item" data-section="mods"><i data-lucide="blocks"></i><span>Mods</span></button>
+      <button class="nav-item" data-section="pngs"><i data-lucide="layers"></i><span>Minecraft PNGs</span></button>
+      <button class="nav-item" data-section="products"><i data-lucide="shopping-bag"></i><span>Products</span></button>
+      <button class="nav-item" data-section="polls"><i data-lucide="bar-chart-2"></i><span>Polls</span></button>
+      <button class="nav-item" data-section="community"><i data-lucide="images"></i><span>Community Post</span></button>
+      <button class="nav-item" data-section="collections"><i data-lucide="folder-heart"></i><span>Collections</span></button>
+      <button class="nav-item" data-section="settings"><i data-lucide="settings"></i><span>Settings</span></button>
+    </nav>
+  </aside>
 
-/* SHELL */
-.app-shell { width: 100%; min-height: 100vh; padding-top: var(--topbar-height); transition: padding-left 0.25s ease; }
-body.has-banner .app-shell { padding-top: calc(var(--topbar-height) + 38px); }
-@media (min-width: 861px) { body.sidebar-open .app-shell { padding-left: var(--sidebar-width); } }
-.main-content { width: 100%; max-width: 1180px; margin: 0 auto; padding: 28px 28px; }
-.page-section { display: none; }
-.page-section.active { display: block; }
-.section-header { margin-bottom: 20px; }
-.section-header h1 { font-size: 1.75rem; font-weight: 800; margin-bottom: 6px; }
-.section-header p { color: var(--text-muted); font-size: 0.94rem; }
-.row-between { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-.sub-heading { font-size: 1.25rem; font-weight: 800; margin-bottom: 16px; }
+  <div class="app-shell">
+    <main class="main-content">
+      <!-- 1. HOME SECTION (BLANK) -->
+      <section class="page-section active" id="section-home"></section>
 
-/* HOME HERO */
-.home-hero { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 16px; padding: 28px; display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-bottom: 28px; }
-.home-hero h1 { font-size: 1.85rem; font-weight: 800; margin-bottom: 8px; }
-.home-hero h1 span { color: var(--accent); }
-.home-hero p { color: var(--text-muted); max-width: 520px; margin-bottom: 16px; }
-.home-hero-btns { display: flex; gap: 10px; flex-wrap: wrap; }
-.home-quick-stats { display: flex; gap: 14px; flex-wrap: wrap; }
-.hq-stat { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 12px; padding: 14px 20px; text-align: center; min-width: 95px; }
-.hq-stat strong { display: block; font-size: 1.45rem; color: var(--accent); }
-.hq-stat span { font-size: 0.78rem; color: var(--text-muted); font-weight: 600; }
+      <!-- 2. MODS SECTION -->
+      <section class="page-section" id="section-mods">
+        <div class="section-header"><h1>Mods</h1><p>Filter Bedrock & Java mods and click any card for Modrinth & CurseForge links.</p></div>
+        <div class="mods-top-controls">
+          <div class="search-bar-wrap" style="margin-bottom:0;flex:1;">
+            <i data-lucide="search" class="search-bar-icon"></i>
+            <input type="text" id="modsSearchInput" placeholder="Search Bedrock mods..." />
+            <button type="button" class="search-clear-btn hidden" id="modsSearchClear"><i data-lucide="x"></i></button>
+          </div>
+          <select id="modsSortSelect" class="sort-select">
+            <option value="newest">Newest</option>
+            <option value="views">Most Viewed</option>
+            <option value="likes">Most Liked</option>
+            <option value="az">Name (A-Z)</option>
+          </select>
+        </div>
+        <div class="edition-tabs">
+          <button type="button" class="edition-tab active" data-edition="Bedrock"><i data-lucide="smartphone"></i><span>Minecraft Bedrock</span></button>
+          <button type="button" class="edition-tab" data-edition="Java"><i data-lucide="monitor"></i><span>Minecraft Java</span></button>
+        </div>
+        <div class="mods-layout">
+          <aside class="mods-filter-sidebar">
+            <div class="filter-head"><h3>Filters</h3><button type="button" class="clear-filters-btn" id="clearModFiltersBtn">Clear all</button></div>
+            <div id="bedrockFiltersBox"><div class="filter-group"><label>Bedrock Version</label><div class="filter-chips" id="bedrockVersionChips"></div></div></div>
+            <div id="javaFiltersBox" class="hidden">
+              <div class="filter-group"><label>Loaders</label><div class="filter-chips" id="javaLoaderChips"></div></div>
+              <div class="filter-group"><label>Game Versions</label><div class="filter-chips" id="javaVersionChips"></div></div>
+              <div class="filter-group"><label>Categories</label><div class="filter-chips" id="javaCategoryChips"></div></div>
+              <div class="filter-group"><label>Environment</label><div class="filter-chips" id="javaEnvChips"></div></div>
+            </div>
+          </aside>
+          <div class="mods-grid-wrap"><div class="cards-grid" id="modsGrid"></div></div>
+        </div>
+      </section>
 
-/* SEARCH BAR & MODS CONTROLS */
-.search-bar-wrap { position: relative; display: flex; align-items: center; margin-bottom: 18px; max-width: 580px; }
-.search-bar-icon { position: absolute; left: 14px; width: 19px; height: 19px; color: var(--text-muted); pointer-events: none; }
-.search-bar-wrap input { width: 100%; background: var(--bg-surface); border: 1px solid var(--border); color: var(--text-main); padding: 12px 46px 12px 44px; border-radius: 12px; font-size: 0.95rem; outline: none; }
-.search-bar-wrap input:focus { border-color: var(--accent); }
-.search-clear-btn { position: absolute; right: 8px; width: 32px; height: 32px; border-radius: 8px; border: none; background: var(--bg-elevated); color: var(--text-muted); display: flex; align-items: center; justify-content: center; cursor: pointer; }
-.search-clear-btn:hover { background: var(--bg-hover); color: var(--text-main); }
-.search-clear-btn svg { width: 18px; height: 18px; }
+      <!-- 3. PNGS SECTION -->
+      <section class="page-section" id="section-pngs">
+        <div class="section-header"><h1>Minecraft PNGs</h1><p>Click any PNG to preview & download.</p></div>
+        <div class="search-bar-wrap">
+          <i data-lucide="search" class="search-bar-icon"></i>
+          <input type="text" id="pngSearchInput" placeholder="Search PNGs..." />
+          <button type="button" class="search-clear-btn hidden" id="pngSearchClear"><i data-lucide="x"></i></button>
+        </div>
+        <div class="cards-grid" id="pngGrid"></div>
+      </section>
 
-.mods-top-controls { display: flex; gap: 12px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
-.sort-select { background: var(--bg-surface); border: 1px solid var(--border); color: var(--text-main); padding: 12px 14px; border-radius: 12px; font-size: 0.9rem; font-weight: 600; outline: none; cursor: pointer; }
+      <!-- 4. PRODUCTS SECTION -->
+      <section class="page-section" id="section-products">
+        <div class="section-header"><h1>Products</h1><p>Curated Minecraft gear & affiliate picks.</p></div>
+        <div class="cards-grid" id="productsGrid"></div>
+      </section>
 
-.edition-tabs { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
-.edition-tab { border: 1px solid var(--border); background: var(--bg-surface); color: var(--text-muted); padding: 10px 18px; border-radius: 11px; font-size: 0.92rem; font-weight: 700; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; transition: all 0.16s; }
-.edition-tab svg { width: 18px; height: 18px; }
-.edition-tab.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+      <!-- 5. POLLS SECTION -->
+      <section class="page-section" id="section-polls">
+        <div class="section-header"><h1>Polls</h1><p>Vote on community polls. You can vote for one or both options!</p></div>
+        <div class="polls-grid" id="pollsGrid"></div>
+      </section>
 
-/* MODS LEFT FILTER SIDEBAR */
-.mods-layout { display: grid; grid-template-columns: 250px 1fr; gap: 22px; align-items: start; }
-.mods-filter-sidebar { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; position: sticky; top: calc(var(--topbar-height) + 16px); max-height: calc(100vh - 96px); overflow-y: auto; }
-.filter-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
-.filter-head h3 { font-size: 0.98rem; font-weight: 800; }
-.clear-filters-btn { background: none; border: none; color: var(--accent); font-size: 0.8rem; font-weight: 700; cursor: pointer; }
-.filter-group { margin-bottom: 16px; }
-.filter-group label { display: block; font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); margin-bottom: 8px; }
-.filter-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.filter-chip { border: 1px solid var(--border); background: var(--bg-elevated); color: var(--text-muted); padding: 5px 10px; border-radius: 8px; font-size: 0.78rem; font-weight: 600; cursor: pointer; transition: all 0.14s; }
-.filter-chip:hover { color: var(--text-main); border-color: var(--text-muted); }
-.filter-chip.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+      <!-- 6. COMMUNITY POST SECTION -->
+      <section class="page-section" id="section-community">
+        <div class="section-header"><h1>Community Post</h1><p>Screenshots, builds, and Minecraft photos.</p></div>
+        <div class="search-bar-wrap">
+          <i data-lucide="search" class="search-bar-icon"></i>
+          <input type="text" id="communitySearchInput" placeholder="Search community posts..." />
+          <button type="button" class="search-clear-btn hidden" id="communitySearchClear"><i data-lucide="x"></i></button>
+        </div>
+        <div class="cards-grid" id="communityGrid"></div>
+      </section>
 
-/* CARDS */
-.cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 18px; }
-.item-card { position: relative; background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; transition: border-color 0.18s, transform 0.18s; }
-.item-card.clickable { cursor: pointer; }
-.item-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+      <!-- 7. COLLECTIONS SECTION -->
+      <section class="page-section" id="section-collections">
+        <div class="section-header row-between">
+          <div><h1>Collections</h1><p>Organize your saved items.</p></div>
+          <button class="btn-primary" id="openCreateColBtn" type="button"><i data-lucide="folder-plus"></i><span>Create Collection</span></button>
+        </div>
+        <div id="collectionsContainer"></div>
+      </section>
 
-.card-save-top { position: absolute; top: 10px; right: 10px; z-index: 5; width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--border); background: rgba(20, 22, 26, 0.82); color: #f1f5f9; display: flex; align-items: center; justify-content: center; cursor: pointer; }
-[data-theme="light"] .card-save-top { background: rgba(255, 255, 255, 0.92); color: #0f172a; }
-.card-save-top.saved { border-color: var(--accent); background: var(--accent); color: #07131a; }
-.card-save-top svg { width: 17px; height: 17px; }
+      <!-- 8. PROFILE SECTION -->
+      <section class="page-section" id="section-profile">
+        <div class="profile-hero-card">
+          <div class="profile-hero-left">
+            <div class="profile-avatar-lg" id="profileAvatarLg"><i data-lucide="user"></i></div>
+            <div class="profile-hero-info">
+              <div class="name-with-badges">
+                <h1 id="profileDisplayName">Guest</h1>
+                <span id="profileOwnerBadges" class="owner-badges hidden">
+                  <svg class="blue-tick" viewBox="0 0 24 24" width="19" height="19"><circle cx="12" cy="12" r="10" fill="#00c2ff"/><path d="M8.5 12.5l2.2 2.2 4.8-5" stroke="#07131a" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <span class="owner-pill"><i data-lucide="crown"></i> OWNER</span>
+                </span>
+              </div>
+              <div class="profile-username-tag" id="profileUsernameTag">@guest</div>
+              <p class="profile-bio" id="profileBio">No bio added yet.</p>
+              <div class="profile-stats"><span id="profilePostCount">0 Community Posts</span><span>•</span><span id="profileColCount">0 Collections</span></div>
+            </div>
+          </div>
+          <button class="btn-secondary" id="openEditProfileBtn" type="button"><i data-lucide="pencil"></i><span>Edit Profile</span></button>
+        </div>
+        <div class="profile-section-block"><h2 class="sub-heading">Community Posts</h2><div class="cards-grid" id="profileCommunityGrid"></div></div>
+        <div class="profile-section-block"><h2 class="sub-heading">Collections</h2><div id="profileCollectionsWrap"></div></div>
+      </section>
 
-.featured-ribbon { position: absolute; top: 10px; left: 10px; z-index: 5; background: #f97316; color: #fff; font-size: 0.68rem; font-weight: 800; padding: 3px 8px; border-radius: 6px; }
+      <!-- 9. SETTINGS SECTION -->
+      <section class="page-section" id="section-settings">
+        <div class="section-header"><h1>Settings</h1><p>Manage your account, appearance, and language.</p></div>
+        <div class="settings-layout">
+          <div class="settings-nav">
+            <button class="settings-tab active" data-settings-tab="manage-account"><i data-lucide="shield-check"></i><span>Manage Account</span></button>
+            <button class="settings-tab" data-settings-tab="appearance"><i data-lucide="palette"></i><span>Appearance</span></button>
+            <button class="settings-tab" data-settings-tab="language"><i data-lucide="globe"></i><span>Language</span></button>
+          </div>
+          <div class="settings-content">
+            <div class="settings-panel active" id="panel-manage-account">
+              <h2>Manage Account</h2><p class="panel-desc">View your connected login method and update credentials.</p>
+              <div class="account-info-card">
+                <div><div class="provider-badge"><i data-lucide="mail"></i><span id="providerText">Email Account</span></div><div class="signed-email" id="settingsEmailDisplay">Not signed in</div></div>
+                <button type="button" class="btn-primary hidden" id="settingsSignInBtn">Sign In</button>
+              </div>
+              <div class="manage-row"><div><h4>Email Address</h4><p>Update the email linked to your account.</p></div><button type="button" class="btn-secondary" id="openChangeEmailBtn">Change</button></div>
+              <div class="manage-row"><div><h4>Password</h4><p>Update your account password.</p></div><button type="button" class="btn-secondary" id="openChangePassBtn">Change</button></div>
+              <div class="danger-card"><div><h3>Delete Account</h3><p>Permanently remove your account and data.</p></div><button type="button" class="btn-danger" id="openDeleteModalBtn"><i data-lucide="trash-2"></i><span>Delete</span></button></div>
+            </div>
+            <div class="settings-panel" id="panel-appearance">
+              <h2>Appearance</h2><p class="panel-desc">Customize theme.</p>
+              <div class="theme-options" id="themeOptions">
+                <button class="theme-card active" data-theme-choice="dark" type="button"><div class="theme-preview dark-preview"><span></span><span></span></div><div class="theme-label"><i data-lucide="moon"></i><span>Dark Mode</span></div></button>
+                <button class="theme-card" data-theme-choice="light" type="button"><div class="theme-preview light-preview"><span></span><span></span></div><div class="theme-label"><i data-lucide="sun"></i><span>Light Mode</span></div></button>
+              </div>
+              <div class="setting-row"><div><h4>Use system theme</h4><p>Match device appearance.</p></div><label class="switch"><input type="checkbox" id="systemThemeToggle" /><span class="slider"></span></label></div>
+            </div>
+            <div class="settings-panel" id="panel-language">
+              <h2>Language</h2><p class="panel-desc">Display language.</p>
+              <div class="language-list">
+                <label class="lang-option active"><input type="radio" name="language" value="en" checked /><div><strong>English</strong><span>Default</span></div></label>
+                <label class="lang-option"><input type="radio" name="language" value="hi" /><div><strong>Hindi</strong><span>हिन्दी</span></div></label>
+                <label class="lang-option"><input type="radio" name="language" value="ur" /><div><strong>Urdu</strong><span>اردو</span></div></label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
 
-.item-thumb { height: 165px; background: repeating-conic-gradient(var(--bg-elevated) 0% 25%, var(--bg-body) 0% 50%) 50% / 18px 18px; display: flex; align-items: center; justify-content: center; padding: 12px; }
-.item-thumb.community-thumb { padding: 0; background: var(--bg-elevated); }
-.item-thumb img { max-width: 100%; max-height: 100%; object-fit: contain; }
-.item-thumb.community-thumb img { width: 100%; height: 100%; object-fit: cover; }
-.thumb-placeholder { width: 54px; height: 54px; border-radius: 14px; background: var(--accent-soft); color: var(--accent); display: flex; align-items: center; justify-content: center; }
+  <!-- MOD DETAIL MODAL -->
+  <div class="modal-backdrop" id="modDetailModal">
+    <div class="modal modal-lg">
+      <div class="modal-header"><h3 id="modModalTitle">Mod Details</h3><button class="icon-close" data-close-modal="modDetailModal" type="button"><i data-lucide="x"></i></button></div>
+      <div class="modal-body">
+        <div class="mod-modal-top">
+          <div class="mod-modal-thumb"><img id="modModalImg" alt="Mod" /></div>
+          <div class="mod-modal-info">
+            <div class="mod-modal-tags" id="modModalTags"></div>
+            <p class="modal-text" id="modModalDesc"></p>
+            <div class="mod-modal-stats"><span id="modModalViews">0 views</span><span>•</span><span id="modModalLikes">0 likes</span></div>
+            <div class="mod-download-btns">
+              <a id="btnModrinth" href="#" target="_blank" rel="noopener" class="btn-modrinth"><i data-lucide="external-link"></i><span>Modrinth</span></a>
+              <a id="btnCurseforge" href="#" target="_blank" rel="noopener" class="btn-curseforge"><i data-lucide="flame"></i><span>CurseForge</span></a>
+              <button type="button" class="btn-secondary" id="shareModBtn"><i data-lucide="share-2"></i></button>
+            </div>
+          </div>
+        </div>
+        <div class="comments-box">
+          <h4>Comments</h4>
+          <div class="comments-list" id="modCommentsList"></div>
+          <form id="modCommentForm" class="inline-form"><input type="text" id="modCommentInput" placeholder="Write a comment..." required /><button type="submit" class="btn-primary">Post</button></form>
+        </div>
+      </div>
+    </div>
+  </div>
 
-.item-body { padding: 14px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
-.item-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-.item-title { font-weight: 700; font-size: 0.94rem; line-height: 1.3; }
-.item-badge { font-size: 0.68rem; font-weight: 700; background: var(--accent-soft); color: var(--accent); padding: 3px 7px; border-radius: 6px; white-space: nowrap; }
-.item-sub { font-size: 0.8rem; color: var(--text-muted); }
-.card-social-bar { margin-top: auto; padding-top: 8px; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.78rem; color: var(--text-muted); }
-.social-action-btn { background: none; border: none; color: var(--text-muted); display: inline-flex; align-items: center; gap: 5px; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
-.social-action-btn:hover, .social-action-btn.liked { color: var(--danger); }
-.social-action-btn.comment-btn:hover { color: var(--accent); }
-.social-action-btn svg { width: 15px; height: 15px; }
+  <!-- PNG PREVIEW MODAL -->
+  <div class="modal-backdrop" id="pngPreviewModal">
+    <div class="modal">
+      <div class="modal-header"><h3 id="pngPreviewTitle">PNG Preview</h3><button class="icon-close" data-close-modal="pngPreviewModal" type="button"><i data-lucide="x"></i></button></div>
+      <div class="modal-body">
+        <div class="png-modal-preview"><img id="pngPreviewImg" alt="Preview" /></div>
+        <p class="modal-text" id="pngPreviewAuthor"></p>
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" id="sharePngBtn"><i data-lucide="share-2"></i><span>Share</span></button>
+          <button type="button" class="btn-primary" id="pngDownloadBtn"><i data-lucide="download"></i><span>Download</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
 
-/* MOD DETAIL MODAL (MODRINTH & CURSEFORGE) */
-.modal.modal-lg { max-width: 680px; }
-.mod-modal-top { display: grid; grid-template-columns: 180px 1fr; gap: 18px; margin-bottom: 18px; }
-.mod-modal-thumb { height: 180px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 12px; display: flex; align-items: center; justify-content: center; padding: 10px; overflow: hidden; }
-.mod-modal-thumb img { max-width: 100%; max-height: 100%; object-fit: contain; }
-.mod-modal-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-.mod-modal-stats { display: flex; gap: 8px; font-size: 0.82rem; color: var(--text-muted); margin-bottom: 14px; font-weight: 600; }
-.mod-download-btns { display: flex; gap: 10px; flex-wrap: wrap; }
+  <!-- POST COMMENTS MODAL -->
+  <div class="modal-backdrop" id="postCommentsModal">
+    <div class="modal">
+      <div class="modal-header"><h3 id="postCommentsTitle">Comments</h3><button class="icon-close" data-close-modal="postCommentsModal" type="button"><i data-lucide="x"></i></button></div>
+      <div class="modal-body">
+        <div class="comments-list" id="postCommentsList"></div>
+        <form id="postCommentForm" class="inline-form" style="margin-top:12px;"><input type="text" id="postCommentInput" placeholder="Write a comment..." required /><button type="submit" class="btn-primary">Post</button></form>
+      </div>
+    </div>
+  </div>
 
-.btn-modrinth { background: var(--modrinth); color: #052010; text-decoration: none; padding: 10px 18px; border-radius: 10px; font-weight: 800; font-size: 0.9rem; display: inline-flex; align-items: center; gap: 8px; }
-.btn-modrinth:hover { filter: brightness(0.92); }
-.btn-curseforge { background: var(--curseforge); color: #ffffff; text-decoration: none; padding: 10px 18px; border-radius: 10px; font-weight: 800; font-size: 0.9rem; display: inline-flex; align-items: center; gap: 8px; }
-.btn-curseforge:hover { filter: brightness(0.92); }
-.btn-modrinth svg, .btn-curseforge svg { width: 17px; height: 17px; }
+  <!-- LOGOUT MODAL -->
+  <div class="modal-backdrop" id="logoutModal">
+    <div class="modal">
+      <div class="modal-header"><h3>Confirm Logout</h3><button class="icon-close" data-close-modal="logoutModal" type="button"><i data-lucide="x"></i></button></div>
+      <div class="modal-body">
+        <p class="modal-text">Are you sure you want to log out of your MinecraftHangout account?</p>
+        <div class="modal-footer"><button type="button" class="btn-secondary" data-close-modal="logoutModal">Cancel</button><button type="button" class="btn-danger" id="confirmLogoutBtn"><i data-lucide="log-out"></i><span>Yes, Logout</span></button></div>
+      </div>
+    </div>
+  </div>
 
-/* COMMENTS */
-.comments-box { border-top: 1px solid var(--border); padding-top: 14px; }
-.comments-box h4 { font-size: 0.95rem; margin-bottom: 10px; }
-.comments-list { max-height: 180px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
-.comment-item { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 9px; padding: 9px 12px; font-size: 0.85rem; }
-.comment-item strong { color: var(--accent); margin-right: 6px; }
+  <!-- AUTH MODAL (FIXED TEXT SIZE + GOOGLE & MICROSOFT ICONS) -->
+  <div class="modal-backdrop" id="authModal">
+    <div class="auth-card modal-auth">
+      <button class="auth-close-btn" id="closeAuthModal" type="button"><i data-lucide="x"></i></button>
+      <div id="authMainView">
+        <div class="auth-header">
+          <h1 id="authHeading">Sign In To Minecraft <span>Hangout</span></h1>
+          <p id="authSubtext">Welcome back! Sign in to save items and collections.</p>
+        </div>
+        <div class="social-grid">
+          <button type="button" class="social-btn" data-provider="Google">
+            <svg viewBox="0 0 24 24" width="18" height="18"><path fill="#EA4335" d="M12 5.04c1.94 0 3.51.68 4.75 1.81l3.51-3.51C18.14 1.29 15.36 0 12 0 7.31 0 3.25 2.69 1.27 6.61l4.11 3.19C6.35 6.89 8.95 5.04 12 5.04z"/><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58l3.72 2.89c2.17-2 3.7-4.95 3.7-8.71z"/><path fill="#FBBC05" d="M5.38 14.2a7.17 7.17 0 0 1 0-4.4L1.27 6.61A11.98 11.98 0 0 0 0 12c0 1.94.46 3.77 1.27 5.39l4.11-3.19z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.72-2.89c-1.08.72-2.45 1.16-4.21 1.16-3.05 0-5.65-1.85-6.62-4.66l-4.11 3.19C3.25 21.31 7.31 24 12 24z"/></svg>
+            <span>Google</span>
+          </button>
+          <button type="button" class="social-btn" data-provider="Microsoft">
+            <svg viewBox="0 0 21 21" width="17" height="17"><rect x="1" y="1" width="9" height="9" fill="#F25022"/><rect x="11" y="1" width="9" height="9" fill="#7FBA00"/><rect x="1" y="11" width="9" height="9" fill="#00A4EF"/><rect x="11" y="11" width="9" height="9" fill="#FFB900"/></svg>
+            <span>Microsoft</span>
+          </button>
+        </div>
+        <div class="coming-soon-box hidden" id="comingSoonBox"><i data-lucide="clock"></i><span id="comingSoonText">Coming soon!</span></div>
+        <div class="divider"><span>or continue with account</span></div>
+        <div class="mode-tabs">
+          <button type="button" class="mode-tab active" data-mode="signin">Sign In</button>
+          <button type="button" class="mode-tab" data-mode="signup">Sign Up</button>
+        </div>
+        <form id="authForm" class="auth-form">
+          <div class="input-group hidden" id="usernameGroup"><i data-lucide="user" class="input-icon"></i><input type="text" id="signupUsername" placeholder="Username" /></div>
+          <div class="input-group"><i data-lucide="mail" class="input-icon"></i><input type="text" id="identifierInput" placeholder="Username or email" required /></div>
+          <div class="input-group"><i data-lucide="key-round" class="input-icon"></i><input type="password" id="passwordInput" placeholder="Password" required /><button type="button" class="toggle-pass" id="togglePassBtn"><i data-lucide="eye"></i></button></div>
+          <div class="status-msg hidden" id="statusMsg"></div>
+          <button type="submit" class="btn-submit" id="submitBtn"><span id="submitBtnText">Sign In</span><i data-lucide="arrow-right"></i></button>
+        </form>
+        <div class="auth-footer-links">
+          <button type="button" class="forgot-link" id="openForgotBtn">Forgot password?</button>
+          <p class="switch-hint" id="switchHint">Don't have an account? <button type="button" id="quickSwitchBtn">Sign Up</button></p>
+        </div>
+      </div>
+      <div id="forgotView" class="hidden">
+        <div class="auth-header"><h1>Reset <span>Password</span></h1><p>Enter your registered email or username.</p></div>
+        <form id="forgotRequestForm" class="auth-form">
+          <div class="input-group"><i data-lucide="mail" class="input-icon"></i><input type="text" id="forgotIdentifier" placeholder="Registered email or username" required /></div>
+          <div class="status-msg hidden" id="forgotStatusMsg"></div>
+          <button type="submit" class="btn-submit"><span>Send Reset Link</span><i data-lucide="send"></i></button>
+        </form>
+        <div class="auth-footer-links"><button type="button" class="forgot-link" id="backToSignInBtn">← Back to Sign In</button></div>
+      </div>
+    </div>
+  </div>
 
-/* POLLS */
-.polls-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; }
-.poll-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
-.poll-question { font-size: 1.06rem; font-weight: 800; }
-.poll-options { display: flex; flex-direction: column; gap: 10px; }
-.poll-option-btn { position: relative; width: 100%; border: 1px solid var(--border); background: var(--bg-elevated); color: var(--text-main); border-radius: 11px; padding: 12px 14px; cursor: pointer; overflow: hidden; text-align: left; }
-.poll-option-btn.voted { border-color: var(--accent); }
-.poll-progress-fill { position: absolute; inset: 0 auto 0 0; background: var(--accent-soft); transition: width 0.3s; z-index: 0; }
-.poll-option-inner { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.poll-option-left { display: flex; align-items: center; gap: 10px; }
-.poll-opt-img { width: 46px; height: 46px; border-radius: 8px; object-fit: cover; }
-.poll-opt-pct { font-weight: 800; color: var(--accent); }
-.poll-footer { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--text-muted); padding-top: 8px; border-top: 1px solid var(--border); }
+  <!-- OTHER MODALS -->
+  <div class="modal-backdrop" id="changeEmailModal"><div class="modal"><div class="modal-header"><h3>Change Email</h3><button class="icon-close" data-close-modal="changeEmailModal" type="button"><i data-lucide="x"></i></button></div><form id="emailForm" class="modal-body"><div class="form-group"><label>New Email</label><input type="email" id="newEmail" required /></div><div class="modal-footer"><button type="button" class="btn-secondary" data-close-modal="changeEmailModal">Cancel</button><button type="submit" class="btn-primary">Save</button></div></form></div></div>
+  <div class="modal-backdrop" id="changePassModal"><div class="modal"><div class="modal-header"><h3>Change Password</h3><button class="icon-close" data-close-modal="changePassModal" type="button"><i data-lucide="x"></i></button></div><form id="passwordForm" class="modal-body"><div class="form-group"><label>New Password</label><input type="password" id="newPassword" required /></div><div class="form-group"><label>Confirm Password</label><input type="password" id="confirmPassword" required /></div><div class="modal-footer"><button type="button" class="btn-secondary" data-close-modal="changePassModal">Cancel</button><button type="submit" class="btn-primary">Save</button></div></form></div></div>
+  <div class="modal-backdrop" id="editProfileModal"><div class="modal"><div class="modal-header"><h3>Edit Profile</h3><button class="icon-close" data-close-modal="editProfileModal" type="button"><i data-lucide="x"></i></button></div><form id="editProfileForm" class="modal-body"><div class="form-group"><label>Profile Picture</label><input type="file" id="editAvatarInput" accept="image/*" /></div><div class="form-group"><label>Name</label><input type="text" id="editNameInput" required /></div><div class="form-group"><label>Username</label><input type="text" id="editUsernameInput" required /></div><div class="form-group"><label>Bio</label><textarea id="editBioInput" rows="3"></textarea></div><div class="modal-footer"><button type="button" class="btn-secondary" data-close-modal="editProfileModal">Cancel</button><button type="submit" class="btn-primary">Save</button></div></form></div></div>
+  <div class="modal-backdrop" id="collectionModal"><div class="modal"><div class="modal-header"><h3 id="collectionModalTitle">Create Collection</h3><button class="icon-close" data-close-modal="collectionModal" type="button"><i data-lucide="x"></i></button></div><form id="collectionModalForm" class="modal-body"><div class="form-group"><label>Collection Name</label><input type="text" id="collectionModalName" required /></div><div class="modal-footer"><button type="button" class="btn-secondary" data-close-modal="collectionModal">Cancel</button><button type="submit" class="btn-primary">Save</button></div></form></div></div>
+  <div class="modal-backdrop" id="savePickerModal"><div class="modal"><div class="modal-header"><h3>Save to Collection</h3><button class="icon-close" data-close-modal="savePickerModal" type="button"><i data-lucide="x"></i></button></div><div class="modal-body"><p class="modal-text" id="savePickerItemTitle"></p><div class="picker-list" id="savePickerList"></div><form id="quickCreateColForm" class="inline-form" style="margin-top:14px;"><input type="text" id="quickColName" placeholder="Create new collection..." required /><button type="submit" class="btn-primary">Create</button></form></div></div></div>
+  <div class="modal-backdrop" id="uploadModal"><div class="modal"><div class="modal-header"><h3>Upload Community Post</h3><button class="icon-close" data-close-modal="uploadModal" type="button"><i data-lucide="x"></i></button></div><form id="uploadForm" class="modal-body"><div class="form-group"><label>Title</label><input type="text" id="uploadTitle" placeholder="e.g., My Survival Castle" required /></div><div class="form-group"><label>Select Photo / Screenshot (under 700KB)</label><input type="file" id="uploadFile" accept="image/*" required /></div><div class="preview-box"><span id="previewPlaceholder">Preview here</span><img id="uploadPreviewImg" alt="Preview" /></div><div class="modal-footer"><button type="button" class="btn-secondary" data-close-modal="uploadModal">Cancel</button><button type="submit" class="btn-primary">Upload</button></div></form></div></div>
+  <div class="modal-backdrop" id="deleteModal"><div class="modal"><div class="modal-header"><h3>Delete Account</h3><button class="icon-close" data-close-modal="deleteModal" type="button"><i data-lucide="x"></i></button></div><div class="modal-body"><p class="modal-text">Permanently delete your account, posts, and collections?</p><div class="modal-footer"><button type="button" class="btn-secondary" data-close-modal="deleteModal">Cancel</button><button type="button" class="btn-danger" id="confirmDeleteBtn">Yes, Delete</button></div></div></div></div>
 
-/* PROFILE, COLLECTIONS, SETTINGS, MODALS, BUTTONS */
-.profile-hero-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 16px; padding: 24px; display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-bottom: 28px; }
-.profile-hero-left { display: flex; align-items: center; gap: 18px; flex: 1; min-width: 240px; }
-.profile-avatar-lg { width: 82px; height: 82px; border-radius: 18px; background: var(--accent-soft); border: 2px solid var(--accent); color: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 2rem; font-weight: 800; overflow: hidden; flex-shrink: 0; }
-.profile-avatar-lg img { width: 100%; height: 100%; object-fit: cover; }
-.profile-username-tag { font-size: 0.88rem; color: var(--text-muted); margin-bottom: 6px; }
-.profile-bio { color: var(--text-muted); font-size: 0.92rem; margin-bottom: 8px; }
-.profile-stats { display: flex; gap: 8px; font-size: 0.84rem; font-weight: 700; color: var(--accent); }
-.profile-section-block { margin-bottom: 30px; }
-
-.collection-block { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 20px; }
-.collection-block-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
-.collection-title-wrap { display: flex; align-items: center; gap: 10px; }
-.collection-title-wrap svg { color: var(--accent); width: 20px; height: 20px; }
-.collection-actions { display: flex; gap: 8px; }
-
-.picker-list { display: flex; flex-direction: column; gap: 8px; max-height: 220px; overflow-y: auto; }
-.picker-item { width: 100%; border: 1px solid var(--border); background: var(--bg-elevated); color: var(--text-main); padding: 11px 14px; border-radius: 10px; display: flex; justify-content: space-between; cursor: pointer; font-weight: 600; }
-.picker-item.in-col { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
-.inline-form { display: flex; gap: 8px; }
-.inline-form input { flex: 1; background: var(--bg-elevated); border: 1px solid var(--border); color: var(--text-main); padding: 9px 12px; border-radius: 9px; font-size: 16px; outline: none; }
-
-.btn-primary, .btn-secondary, .btn-danger, .btn-icon-sm { border: none; border-radius: 10px; padding: 10px 16px; font-size: 0.9rem; font-weight: 700; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
-.btn-primary { background: var(--accent); color: #07131a; }
-[data-theme="light"] .btn-primary { color: #fff; }
-.btn-secondary, .btn-icon-sm { background: var(--bg-elevated); color: var(--text-main); border: 1px solid var(--border); }
-.btn-icon-sm { padding: 6px 10px; font-size: 0.8rem; border-radius: 8px; }
-.btn-danger { background: var(--danger); color: #fff; }
-.btn-icon-sm.danger:hover { border-color: var(--danger); color: var(--danger); }
-.empty-card { background: var(--bg-surface); border: 1px dashed var(--border); border-radius: var(--radius); padding: 32px 20px; text-align: center; color: var(--text-muted); grid-column: 1 / -1; }
-
-.settings-layout { display: grid; grid-template-columns: 220px 1fr; gap: 24px; align-items: start; }
-.settings-nav { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px; display: flex; flex-direction: column; gap: 4px; }
-.settings-tab { width: 100%; border: none; background: transparent; color: var(--text-muted); padding: 10px 12px; border-radius: 8px; display: flex; align-items: center; gap: 10px; font-weight: 600; cursor: pointer; }
-.settings-tab.active { background: var(--accent-soft); color: var(--accent); }
-.settings-content { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; }
-.settings-panel { display: none; }
-.settings-panel.active { display: block; }
-.panel-desc { color: var(--text-muted); font-size: 0.9rem; margin-bottom: 20px; }
-.account-info-card { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
-.provider-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 0.78rem; font-weight: 700; color: var(--accent); background: var(--accent-soft); padding: 4px 10px; border-radius: 999px; margin-bottom: 6px; }
-.signed-email { font-weight: 700; }
-.manage-row, .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 0; border-top: 1px solid var(--border); }
-.manage-row p, .setting-row p { font-size: 0.85rem; color: var(--text-muted); }
-.danger-card { margin-top: 16px; background: var(--danger-soft); border: 1px solid rgba(239, 68, 68, 0.35); border-radius: var(--radius); padding: 18px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-.danger-card h3 { color: var(--danger); }
-
-.theme-options { display: grid; grid-template-columns: repeat(2, minmax(0, 220px)); gap: 14px; margin-bottom: 20px; }
-.theme-options.disabled { opacity: 0.5; pointer-events: none; }
-.theme-card { background: var(--bg-elevated); border: 2px solid var(--border); border-radius: var(--radius); padding: 12px; cursor: pointer; text-align: left; color: var(--text-main); }
-.theme-card.active { border-color: var(--accent); }
-.theme-preview { height: 70px; border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
-.dark-preview { background: #14161a; } .dark-preview span { height: 10px; border-radius: 4px; background: #2c313d; width: 70%; } .dark-preview span:last-child { width: 45%; background: #00c2ff; }
-.light-preview { background: #f1f5f9; } .light-preview span { height: 10px; border-radius: 4px; background: #cbd5e1; width: 70%; } .light-preview span:last-child { width: 45%; background: #0284c7; }
-.theme-label { display: flex; align-items: center; gap: 8px; font-weight: 700; }
-
-.switch { position: relative; width: 48px; height: 26px; flex-shrink: 0; }
-.switch input { opacity: 0; width: 0; height: 0; }
-.slider { position: absolute; inset: 0; background: var(--bg-hover); border: 1px solid var(--border); border-radius: 999px; cursor: pointer; }
-.slider::before { content: ""; position: absolute; height: 18px; width: 18px; left: 3px; bottom: 3px; background: #fff; border-radius: 50%; transition: 0.2s; }
-.switch input:checked + .slider { background: var(--accent); }
-.switch input:checked + .slider::before { transform: translateX(22px); }
-
-.language-list { display: flex; flex-direction: column; gap: 10px; max-width: 420px; }
-.lang-option { display: flex; align-items: center; gap: 14px; background: var(--bg-elevated); border: 1px solid var(--border); padding: 14px 16px; border-radius: 10px; cursor: pointer; }
-.lang-option.active { border-color: var(--accent); background: var(--accent-soft); }
-
-.form-group { margin-bottom: 14px; }
-.form-group label { display: block; font-size: 0.85rem; font-weight: 600; color: var(--text-muted); margin-bottom: 6px; }
-.form-group input, .form-group textarea { width: 100%; background: var(--bg-elevated); border: 1px solid var(--border); color: var(--text-main); padding: 10px 12px; border-radius: 8px; font-size: 16px; outline: none; }
-
-.modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 250; overflow-y: auto; }
-.modal-backdrop.open { display: flex; }
-.modal { width: 100%; max-width: 460px; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow); overflow: hidden; }
-.modal-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
-.icon-close { border: none; background: transparent; color: var(--text-muted); cursor: pointer; }
-.modal-body { padding: 20px; }
-.modal-text { color: var(--text-muted); font-size: 0.92rem; line-height: 1.5; margin-bottom: 14px; }
-.modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 10px; }
-.png-modal-preview, .preview-box { height: 220px; background: repeating-conic-gradient(var(--bg-elevated) 0% 25%, var(--bg-body) 0% 50%) 50% / 18px 18px; border: 1px dashed var(--border); border-radius: 10px; display: flex; align-items: center; justify-content: center; padding: 12px; margin-bottom: 14px; overflow: hidden; }
-.png-modal-preview img, .preview-box img { max-width: 100%; max-height: 100%; object-fit: contain; }
-.preview-box img { display: none; }
-
-.auth-card.modal-auth { position: relative; width: 100%; max-width: 430px; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 18px; padding: 28px 24px; }
-.auth-close-btn { position: absolute; top: 14px; right: 14px; border: none; background: transparent; color: var(--text-muted); cursor: pointer; }
-.auth-header { text-align: center; margin-bottom: 18px; }
-.auth-header h1 span { color: var(--accent); }
-.social-grid, .mode-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.social-btn { background: var(--bg-elevated); border: 1px solid var(--border); color: var(--text-main); padding: 11px; border-radius: 11px; font-weight: 700; cursor: pointer; }
-.coming-soon-box { margin-top: 12px; padding: 10px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); font-size: 0.84rem; display: flex; align-items: center; justify-content: center; gap: 8px; }
-.divider { text-align: center; margin: 16px 0; color: var(--text-muted); font-size: 0.76rem; text-transform: uppercase; }
-.mode-tabs { background: var(--bg-body); border: 1px solid var(--border); border-radius: 11px; padding: 4px; margin-bottom: 14px; gap: 0; }
-.mode-tab { border: none; background: transparent; color: var(--text-muted); padding: 9px; border-radius: 8px; font-weight: 700; cursor: pointer; }
-.mode-tab.active { background: var(--bg-elevated); color: var(--accent); }
-.auth-form { display: flex; flex-direction: column; gap: 12px; }
-.input-group { position: relative; display: flex; align-items: center; }
-.input-icon { position: absolute; left: 13px; width: 18px; height: 18px; color: var(--text-muted); }
-.input-group input { width: 100%; background: var(--bg-elevated); border: 1px solid var(--border); color: var(--text-main); padding: 12px 42px 12px 40px; border-radius: 11px; font-size: 16px; outline: none; }
-.toggle-pass { position: absolute; right: 10px; background: transparent; border: none; color: var(--text-muted); cursor: pointer; }
-.status-msg { padding: 10px; border-radius: 10px; font-size: 0.85rem; font-weight: 600; text-align: center; }
-.status-msg.error { background: var(--danger-soft); color: var(--danger); }
-.status-msg.success { background: var(--success-soft); color: var(--success); }
-.btn-submit { width: 100%; border: none; background: var(--accent); color: #07131a; padding: 12px; border-radius: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; }
-.auth-footer-links { margin-top: 14px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
-.forgot-link, .switch-hint button { background: none; border: none; color: var(--accent); font-weight: 700; cursor: pointer; }
-
-.scroll-top-btn { position: fixed; bottom: 24px; right: 24px; width: 44px; height: 44px; border-radius: 50%; background: var(--accent); color: #07131a; border: none; box-shadow: var(--shadow); display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 180; }
-.toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(16px); background: var(--bg-elevated); border: 1px solid var(--accent); color: var(--text-main); padding: 12px 20px; border-radius: 10px; font-weight: 600; opacity: 0; pointer-events: none; transition: all 0.22s; z-index: 300; }
-.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-
-@media (max-width: 860px) {
-  .sidebar { box-shadow: var(--shadow); }
-  .sidebar-backdrop { display: block; }
-  body.sidebar-open .sidebar-backdrop { opacity: 1; pointer-events: auto; }
-  .main-content { padding: 20px 14px; }
-  .mods-layout, .settings-layout { grid-template-columns: 1fr; }
-  .mods-filter-sidebar { position: static; max-height: none; }
-  .settings-nav { flex-direction: row; overflow-x: auto; }
-  .mod-modal-top { grid-template-columns: 1fr; }
-}
-@media (max-width: 480px) {
-  .upload-btn-text { display: none; }
-  .theme-options, .polls-grid { grid-template-columns: 1fr; }
-}
+  <button class="scroll-top-btn hidden" id="scrollTopBtn" title="Back to top"><i data-lucide="arrow-up"></i></button>
+  <div class="toast" id="toast"></div>
+  <script type="module" src="script.js"></script>
+</body>
+</html>
