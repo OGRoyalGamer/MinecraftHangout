@@ -130,7 +130,7 @@
         </div>
       </section>
 
-      <!-- 3. MODS SECTION (CLEAN: SEARCH + BEDROCK & JAVA ONLY) -->
+      <!-- 3. MODS SECTION -->
       <section class="page-section" id="section-mods">
         <div class="section-header">
           <h1>Mods</h1>
@@ -352,6 +352,7 @@
           <div class="comments-list" id="modCommentsList"></div>
           <form id="modCommentForm" class="inline-form"><input type="text" id="modCommentInput" placeholder="Write a comment..." required /><button type="submit" class="btn-primary">Post</button></form>
         </div>
+        <div class="modal-footer"><button type="button" class="btn-secondary" data-close-modal="modDetailModal">Cancel</button></div>
       </div>
     </div>
   </div>
@@ -364,6 +365,7 @@
         <div class="png-modal-preview"><img id="pngPreviewImg" alt="Preview" /></div>
         <p class="modal-text" id="pngPreviewAuthor"></p>
         <div class="modal-footer">
+          <button type="button" class="btn-secondary" data-close-modal="pngPreviewModal">Cancel</button>
           <button type="button" class="btn-secondary" id="sharePngBtn"><i data-lucide="share-2"></i><span>Share</span></button>
           <button type="button" class="btn-primary" id="pngDownloadBtn"><i data-lucide="download"></i><span>Download</span></button>
         </div>
@@ -378,6 +380,7 @@
       <div class="modal-body">
         <div class="comments-list" id="postCommentsList"></div>
         <form id="postCommentForm" class="inline-form" style="margin-top:12px;"><input type="text" id="postCommentInput" placeholder="Write a comment..." required /><button type="submit" class="btn-primary">Post</button></form>
+        <div class="modal-footer"><button type="button" class="btn-secondary" data-close-modal="postCommentsModal">Cancel</button></div>
       </div>
     </div>
   </div>
@@ -396,7 +399,7 @@
   <!-- AUTH MODAL -->
   <div class="modal-backdrop" id="authModal">
     <div class="auth-card modal-auth">
-      <button class="auth-close-btn" id="closeAuthModal" type="button"><i data-lucide="x"></i></button>
+      <button class="auth-close-btn" id="closeAuthModal" data-close-modal="authModal" type="button"><i data-lucide="x"></i></button>
       <div id="authMainView">
         <div class="auth-header">
           <h1 id="authHeading">Sign In To Minecraft <span>Hangout</span></h1>
@@ -423,7 +426,10 @@
           <div class="input-group"><i data-lucide="mail" class="input-icon"></i><input type="text" id="identifierInput" placeholder="Username or email" required /></div>
           <div class="input-group"><i data-lucide="key-round" class="input-icon"></i><input type="password" id="passwordInput" placeholder="Password" required /><button type="button" class="toggle-pass" id="togglePassBtn"><i data-lucide="eye"></i></button></div>
           <div class="status-msg hidden" id="statusMsg"></div>
-          <button type="submit" class="btn-submit" id="submitBtn"><span id="submitBtnText">Sign In</span><i data-lucide="arrow-right"></i></button>
+          <div class="auth-btn-row">
+            <button type="button" class="btn-secondary" data-close-modal="authModal">Cancel</button>
+            <button type="submit" class="btn-submit" id="submitBtn"><span id="submitBtnText">Sign In</span><i data-lucide="arrow-right"></i></button>
+          </div>
         </form>
         <div class="auth-footer-links">
           <button type="button" class="forgot-link" id="openForgotBtn">Forgot password?</button>
@@ -435,14 +441,17 @@
         <form id="forgotRequestForm" class="auth-form">
           <div class="input-group"><i data-lucide="mail" class="input-icon"></i><input type="text" id="forgotIdentifier" placeholder="Registered email or username" required /></div>
           <div class="status-msg hidden" id="forgotStatusMsg"></div>
-          <button type="submit" class="btn-submit"><span>Send Reset Link</span><i data-lucide="send"></i></button>
+          <div class="auth-btn-row">
+            <button type="button" class="btn-secondary" data-close-modal="authModal">Cancel</button>
+            <button type="submit" class="btn-submit"><span>Send Reset Link</span><i data-lucide="send"></i></button>
+          </div>
         </form>
         <div class="auth-footer-links"><button type="button" class="forgot-link" id="backToSignInBtn">← Back to Sign In</button></div>
       </div>
     </div>
   </div>
 
-  <!-- OTHER MODALS (CUSTOM FILE BUTTONS INCLUDED) -->
+  <!-- OTHER MODALS -->
   <div class="modal-backdrop" id="changeEmailModal"><div class="modal"><div class="modal-header"><h3>Change Email</h3><button class="icon-close" data-close-modal="changeEmailModal" type="button"><i data-lucide="x"></i></button></div><form id="emailForm" class="modal-body"><div class="form-group"><label>New Email</label><input type="email" id="newEmail" required /></div><div class="modal-footer"><button type="button" class="btn-secondary" data-close-modal="changeEmailModal">Cancel</button><button type="submit" class="btn-primary">Save</button></div></form></div></div>
   <div class="modal-backdrop" id="changePassModal"><div class="modal"><div class="modal-header"><h3>Change Password</h3><button class="icon-close" data-close-modal="changePassModal" type="button"><i data-lucide="x"></i></button></div><form id="passwordForm" class="modal-body"><div class="form-group"><label>New Password</label><input type="password" id="newPassword" required /></div><div class="form-group"><label>Confirm Password</label><input type="password" id="confirmPassword" required /></div><div class="modal-footer"><button type="button" class="btn-secondary" data-close-modal="changePassModal">Cancel</button><button type="submit" class="btn-primary">Save</button></div></form></div></div>
 
@@ -467,7 +476,18 @@
   </div>
 
   <div class="modal-backdrop" id="collectionModal"><div class="modal"><div class="modal-header"><h3 id="collectionModalTitle">Create Collection</h3><button class="icon-close" data-close-modal="collectionModal" type="button"><i data-lucide="x"></i></button></div><form id="collectionModalForm" class="modal-body"><div class="form-group"><label>Collection Name</label><input type="text" id="collectionModalName" required /></div><div class="modal-footer"><button type="button" class="btn-secondary" data-close-modal="collectionModal">Cancel</button><button type="submit" class="btn-primary">Save</button></div></form></div></div>
-  <div class="modal-backdrop" id="savePickerModal"><div class="modal"><div class="modal-header"><h3>Save to Collection</h3><button class="icon-close" data-close-modal="savePickerModal" type="button"><i data-lucide="x"></i></button></div><div class="modal-body"><p class="modal-text" id="savePickerItemTitle"></p><div class="picker-list" id="savePickerList"></div><form id="quickCreateColForm" class="inline-form" style="margin-top:14px;"><input type="text" id="quickColName" placeholder="Create new collection..." required /><button type="submit" class="btn-primary">Create</button></form></div></div></div>
+
+  <div class="modal-backdrop" id="savePickerModal">
+    <div class="modal">
+      <div class="modal-header"><h3>Save to Collection</h3><button class="icon-close" data-close-modal="savePickerModal" type="button"><i data-lucide="x"></i></button></div>
+      <div class="modal-body">
+        <p class="modal-text" id="savePickerItemTitle"></p>
+        <div class="picker-list" id="savePickerList"></div>
+        <form id="quickCreateColForm" class="inline-form" style="margin-top:14px;"><input type="text" id="quickColName" placeholder="Create new collection..." required /><button type="submit" class="btn-primary">Create</button></form>
+        <div class="modal-footer"><button type="button" class="btn-secondary" data-close-modal="savePickerModal">Cancel</button></div>
+      </div>
+    </div>
+  </div>
 
   <div class="modal-backdrop" id="uploadModal">
     <div class="modal">
@@ -491,6 +511,23 @@
   </div>
 
   <div class="modal-backdrop" id="deleteModal"><div class="modal"><div class="modal-header"><h3>Delete Account</h3><button class="icon-close" data-close-modal="deleteModal" type="button"><i data-lucide="x"></i></button></div><div class="modal-body"><p class="modal-text">Permanently delete your account, posts, and collections?</p><div class="modal-footer"><button type="button" class="btn-secondary" data-close-modal="deleteModal">Cancel</button><button type="button" class="btn-danger" id="confirmDeleteBtn">Yes, Delete</button></div></div></div></div>
+
+  <!-- UNSAVED FORM DISCARD CONFIRMATION MODAL -->
+  <div class="modal-backdrop" id="discardConfirmModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Discard Changes?</h3>
+        <button class="icon-close" id="discardKeepEditingX" type="button"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-text">You have unsaved changes in this form. Are you sure you want to close without saving?</p>
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" id="discardKeepEditingBtn">Cancel</button>
+          <button type="button" class="btn-danger" id="discardConfirmCloseBtn">Yes, Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <div class="toast" id="toast"></div>
   <script type="module" src="script.js"></script>
