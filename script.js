@@ -31,12 +31,67 @@ const JAVA_ENVS = ["Client", "Server", "Both"];
 let currentUser = null, pendingAction = null, editingCollectionId = null, pickerTargetItem = null, pendingAvatarDataUrl = null;
 let activePngPreview = null, activeModModalItem = null, activeCommentPost = null;
 let liveMods = [], liveUploads = [], liveProducts = [], livePolls = [];
+let socialProfile = { name: "Rehan", bio: "Minecraft Content Creator & Web Developer from Hyderabad. Mods, PNGs, Royal SMP & Gaming!", avatar: "", showVerified: true, newsletterEnabled: true, ignoreAdminTraffic: true, socials: {} };
+let liveSocialLinks = [];
+
 let activeModEdition = "Bedrock", modSearchByEdition = { Bedrock: "", Java: "" };
 let modFilters = { bedrockVersion: "", javaLoader: "", javaVersion: "", javaCategory: "", javaEnv: "" };
 
 function isOwnerUser(u) { return Boolean(u && OWNER_EMAILS.includes((u.email || "").toLowerCase())); }
+function todayUTC() { return new Date().toISOString().slice(0, 10); }
 
+// ==========================================
+// PRIVACY-SAFE COUNTRY/STATE TRACKING (NO IP STORED)
+// ==========================================
+let cachedGeo = null;
+async function getGeoLocationSafe() {
+  if (cachedGeo) return cachedGeo;
+  try {
+    const res = await fetch("https://ipapi.co/json/");
+    const data = await res.json();
+    cachedGeo = {
+      country: (data.country_name || "Unknown").replace(/[.$/[\]#]/g, "_"),
+      state: (data.region || "Unknown").replace(/[.$/[\]#]/g, "_")
+    };
+  } catch {
+    cachedGeo = { country: "Unknown", state: "Unknown" };
+  }
+  return cachedGeo;
+}
+
+async function trackSocialEvent(type, linkId = null) {
+  if (socialProfile.ignoreAdminTraffic && isOwnerUser(currentUser)) return;
+  if (/bot|crawl|spider|headless/i.test(navigator.userAgent)) return;
+
+  const geo = await getGeoLocationSafe();
+  const day = todayUTC();
+  const dailyRef = doc(db, "social_daily_stats", day);
+  const totalsRef = doc(db, "site_config", "social_totals");
+
+  try {
+    const dailyUpdate = {
+      date: day,
+      [type === "view" ? "views" : "clicks"]: increment(1),
+      [`countries.${geo.country}.${type === "view" ? "views" : "clicks"}`]: increment(1),
+      [`states.${geo.country} - ${geo.state}.${type === "view" ? "views" : "clicks"}`]: increment(1)
+    };
+    if (type === "click" && linkId) {
+      dailyUpdate[`linkClicks.${linkId}`] = increment(1);
+      await updateDoc(doc(db, "social_links", linkId), { clicks: increment(1) });
+    }
+    await setDoc(dailyRef, dailyUpdate, { merge: true });
+
+    await setDoc(totalsRef, {
+      [type === "view" ? "views" : "clicks"]: increment(1),
+      [`countries.${geo.country}.${type === "view" ? "views" : "clicks"}`]: increment(1),
+      [`states.${geo.country} - ${geo.state}.${type === "view" ? "views" : "clicks"}`]: increment(1)
+    }, { merge: true });
+  } catch { /* ignore if rules not published yet */ }
+}
+
+// ==========================================
 // REAL-TIME LISTENERS
+// ==========================================
 onSnapshot(doc(db, "site_config", "main"), (snap) => {
   if (!snap.exists()) return;
   const cfg = snap.data();
@@ -50,6 +105,20 @@ onSnapshot(doc(db, "site_config", "main"), (snap) => {
   const maint = document.getElementById("maintenanceScreen");
   if (cfg.maintenanceMode) { document.getElementById("maintenanceScreenMsg").textContent = cfg.maintenanceMsg || "Back soon!"; maint.classList.remove("hidden"); }
   else maint.classList.add("hidden");
+});
+
+onSnapshot(doc(db, "site_config", "social_profile"), (snap) => {
+  if (snap.exists()) {
+    socialProfile = { ...socialProfile, ...snap.data() };
+  }
+  renderPublicSocialLinks();
+  lucide.createIcons();
+});
+
+onSnapshot(query(collection(db, "social_links"), orderBy("order", "asc")), (snap) => {
+  liveSocialLinks = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  renderPublicSocialLinks();
+  lucide.createIcons();
 });
 
 onSnapshot(query(collection(db, "mods"), orderBy("createdAt", "desc")), (s) => {
@@ -76,7 +145,130 @@ onSnapshot(query(collection(db, "polls"), orderBy("createdAt", "desc")), (s) => 
   renderPolls(); lucide.createIcons();
 });
 
-// HELPERS
+// ==========================================
+// RENDER PUBLIC SOCIAL LINKS PAGE
+// ==========================================
+function isLinkScheduledNow(link) {
+  const now = todayUTC();
+  if (link.startDate && now < link.startDate) return false;
+  if (link.endDate && now > link.endDate) return false;
+  return true;
+}
+
+function renderPublicSocialLinks() {
+  const name = socialProfile.name || "Rehan";
+  const avEl = document.getElementById("slProfileAvatar");
+  if (avEl) avEl.innerHTML = socialProfile.avatar ? `<img src="${socialProfile.avatar}" alt="${name}"/>` : `<span>${name.charAt(0).toUpperCase()}</span>`;
+  const nameEl = document.getElementById("slProfileName");
+  if (nameEl) nameEl.textContent = name;
+  const bioEl = document.getElementById("slProfileBio");
+  if (bioEl) bioEl.textContent = socialProfile.bio || "";
+  const badgeEl = document.getElementById("slVerifiedBadge");
+  if (badgeEl) badgeEl.classList.toggle("hidden", socialProfile.showVerified === false);
+
+  const nlCard = document.getElementById("slNewsletterCard");
+  if (nlCard) nlCard.classList.toggle("hidden", socialProfile.newsletterEnabled === false);
+
+  // Social Icons Row
+  const row = document.getElementById("slSocialIconsRow");
+  if (row) {
+    const s = socialProfile.socials || {};
+    const iconDefs = [
+      { key: "youtube", label: "YouTube", icon: "youtube" },
+      { key: "instagram", label: "Instagram", icon: "instagram" },
+      { key: "facebook", label: "Facebook", icon: "facebook" },
+      { key: "snapchat", label: "Snapchat", icon: "ghost" },
+      { key: "x", label: "X (Twitter)", icon: "twitter" },
+      { key: "beacons", label: "Beacons", icon: "sparkles" },
+      { key: "email", label: "Email", icon: "mail", isMail: true }
+    ];
+    row.innerHTML = iconDefs
+      .filter((d) => s[d.key])
+      .map((d) => {
+        const href = d.isMail && !s[d.key].startsWith("mailto:") ? `mailto:${s[d.key]}` : s[d.key];
+        return `<a href="${href}" target="_blank" rel="noopener" class="sl-social-icon" title="${d.label}"><i data-lucide="${d.icon}"></i></a>`;
+      })
+      .join("");
+  }
+
+  // Link Cards
+  const container = document.getElementById("slLinksContainer");
+  if (!container) return;
+  container.innerHTML = "";
+
+  const activeLinks = liveSocialLinks.filter((l) => l.visible !== false && isLinkScheduledNow(l));
+  if (!activeLinks.length) {
+    container.innerHTML = `<div class="empty-card">No links published yet.</div>`;
+    return;
+  }
+
+  activeLinks.forEach((link) => {
+    const a = document.createElement("a");
+    a.className = "sl-link-card";
+    const isInternal = (link.url || "").startsWith("#");
+    a.href = link.url || "#";
+    if (!isInternal) { a.target = "_blank"; a.rel = "noopener"; }
+
+    a.innerHTML = `
+      <div class="sl-link-icon"><i data-lucide="${link.icon || "link"}"></i></div>
+      <div class="sl-link-text">
+        <strong>${link.title}</strong>
+        ${link.description ? `<span>${link.description}</span>` : ""}
+      </div>
+      <i data-lucide="chevron-right" class="sl-link-arrow"></i>
+    `;
+
+    a.addEventListener("click", (e) => {
+      trackSocialEvent("click", link.id);
+      if (isInternal) {
+        e.preventDefault();
+        switchSection(link.url.replace("#", ""));
+      }
+    });
+
+    container.appendChild(a);
+  });
+}
+
+// Newsletter Subscription
+document.getElementById("openPrivacyModalBtn").addEventListener("click", () => openModal("privacyModal"));
+
+document.getElementById("slNewsletterForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const input = document.getElementById("slNewsletterEmail");
+  const msgEl = document.getElementById("slNewsletterMsg");
+  const btn = document.getElementById("slNewsletterBtn");
+  const email = input.value.trim().toLowerCase();
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return showBoxMsg(msgEl, "Please enter a valid email address.", "error");
+  }
+
+  btn.disabled = true;
+  try {
+    const existing = await getDocs(query(collection(db, "newsletter_subscribers"), where("email", "==", email)));
+    if (!existing.empty) {
+      showBoxMsg(msgEl, "You are already subscribed!", "success");
+      input.value = "";
+      return;
+    }
+    await addDoc(collection(db, "newsletter_subscribers"), {
+      email,
+      active: true,
+      subscribedAt: new Date().toISOString()
+    });
+    showBoxMsg(msgEl, "Subscribed! Thank you for joining.", "success");
+    input.value = "";
+  } catch {
+    showBoxMsg(msgEl, "Could not subscribe right now. Check Firestore rules.", "error");
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+// ==========================================
+// HELPERS & NAVIGATION
+// ==========================================
 const toastEl = document.getElementById("toast"); let toastTimer;
 function showToast(m) { toastEl.textContent = m; toastEl.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove("show"), 3000); }
 function openModal(id) { document.getElementById(id).classList.add("open"); }
@@ -85,7 +277,6 @@ document.querySelectorAll("[data-close-modal]").forEach((b) => b.addEventListene
 function showBoxMsg(el, t, type) { el.textContent = t; el.className = `status-msg ${type}`; el.classList.remove("hidden"); }
 function makeId() { return crypto.randomUUID ? crypto.randomUUID() : `id-${Date.now()}`; }
 
-// SIDEBAR & NAVIGATION
 document.getElementById("hangoutRefresh").addEventListener("click", () => window.location.reload());
 document.getElementById("menuToggleBtn").addEventListener("click", (e) => { e.stopPropagation(); document.body.classList.toggle("sidebar-open"); });
 document.getElementById("sidebarBackdrop").addEventListener("click", () => document.body.classList.remove("sidebar-open"));
@@ -102,6 +293,7 @@ function switchSection(sec) {
   document.querySelectorAll(".nav-item").forEach((b) => b.classList.toggle("active", b.dataset.section === sec));
   document.querySelectorAll(".page-section").forEach((s) => s.classList.toggle("active", s.id === `section-${sec}`));
   if (sec === "collections") renderCollectionsPage();
+  if (sec === "sociallinks") trackSocialEvent("view");
   if (window.innerWidth <= 860) document.body.classList.remove("sidebar-open");
 }
 document.querySelectorAll(".nav-item").forEach((b) => b.addEventListener("click", () => switchSection(b.dataset.section)));
@@ -111,7 +303,6 @@ document.getElementById("uploadMenuBtn").addEventListener("click", (e) => { e.st
 document.getElementById("profileMenuBtn").addEventListener("click", (e) => { e.stopPropagation(); document.getElementById("uploadDropdown").classList.remove("open"); document.getElementById("profileDropdown").classList.toggle("open"); });
 document.addEventListener("click", () => dropdowns.forEach((d) => d.classList.remove("open")));
 
-// TOPBAR UPLOAD OPTIONS (COMMUNITY POST & CREATE COLLECTION)
 document.getElementById("navUploadCommunityBtn").addEventListener("click", () => {
   if (!currentUser) return openAuthModal("Sign in to upload a Community Post.");
   if (currentUser.banned) return showToast("Your account is restricted.");
@@ -124,7 +315,9 @@ document.getElementById("navCreateCollectionBtn").addEventListener("click", () =
   editingCollectionId = null; document.getElementById("collectionModalName").value = ""; openModal("collectionModal");
 });
 
-// MODS FILTERS
+// ==========================================
+// MODS, PNGS, PRODUCTS, POLLS, COMMUNITY
+// ==========================================
 function buildChips(id, items, key) {
   const box = document.getElementById(id); box.innerHTML = "";
   items.forEach((val) => {
@@ -143,8 +336,7 @@ function buildAllFilters() {
 }
 buildAllFilters();
 
-const modsSearchInput = document.getElementById("modsSearchInput");
-const modsSearchClear = document.getElementById("modsSearchClear");
+const modsSearchInput = document.getElementById("modsSearchInput"), modsSearchClear = document.getElementById("modsSearchClear");
 document.querySelectorAll(".edition-tab").forEach((tab) => tab.addEventListener("click", () => {
   activeModEdition = tab.dataset.edition;
   document.querySelectorAll(".edition-tab").forEach((t) => t.classList.toggle("active", t === tab));
@@ -212,7 +404,6 @@ document.getElementById("modCommentForm").addEventListener("submit", async (e) =
   inp.value = ""; showToast("Comment posted!");
 });
 
-// PRODUCTS, PNGS, COMMUNITY, POLLS
 function renderProducts() {
   const g = document.getElementById("productsGrid"); if (!g) return; g.innerHTML = "";
   if (!liveProducts.length) return (g.innerHTML = `<div class="empty-card">No products published yet.</div>`);
@@ -333,7 +524,9 @@ function renderPolls() {
   });
 }
 
+// ==========================================
 // AUTH, PROFILE, COLLECTIONS, UPLOAD, SETTINGS
+// ==========================================
 const authModal = document.getElementById("authModal"), authMainView = document.getElementById("authMainView"), forgotView = document.getElementById("forgotView"), statusMsg = document.getElementById("statusMsg");
 let authMode = "signin";
 function openAuthModal(r = "", cb = null) { pendingAction = cb; authMainView.classList.remove("hidden"); forgotView.classList.add("hidden"); document.getElementById("comingSoonBox").classList.add("hidden"); statusMsg.classList.add("hidden"); setAuthMode("signin"); if (r) document.getElementById("authSubtext").textContent = r; authModal.classList.add("open"); }
