@@ -22,26 +22,21 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 lucide.createIcons();
 
-const BEDROCK_VERSIONS = ["1.21", "1.20", "1.19", "1.18", "1.17", "1.16"];
-const JAVA_LOADERS = ["Fabric", "Forge", "NeoForge", "Quilt", "LiteLoader", "Rift"];
-const JAVA_VERSIONS = ["1.21.4", "1.21.1", "1.21", "1.20.6", "1.20.4", "1.20.1", "1.19.4", "1.19.2", "1.18.2", "1.16.5", "1.12.2", "1.8.9"];
-const JAVA_CATEGORIES = ["Adventure", "Cursed", "Decoration", "Economy", "Equipment", "Food", "Game Mechanics", "Library", "Magic", "Management", "Minigame", "Mobs", "Optimization", "Social", "Storage", "Technology", "Transportation", "Utility", "World Generation"];
-const JAVA_ENVS = ["Client", "Server", "Both"];
-
 let currentUser = null, pendingAction = null, editingCollectionId = null, pickerTargetItem = null, pendingAvatarDataUrl = null;
 let activePngPreview = null, activeModModalItem = null, activeCommentPost = null;
+let editingPostId = null, deletingPostId = null;
+
 let liveMods = [], liveUploads = [], liveProducts = [], livePolls = [];
 let socialProfile = { name: "Rehan", bio: "Minecraft Content Creator & Web Developer from Hyderabad. Mods, PNGs, Royal SMP & Gaming!", avatar: "", showVerified: true, newsletterEnabled: true, ignoreAdminTraffic: true, socials: {} };
 let liveSocialLinks = [];
 
 let activeModEdition = "Bedrock", modSearchByEdition = { Bedrock: "", Java: "" };
-let modFilters = { bedrockVersion: "", javaLoader: "", javaVersion: "", javaCategory: "", javaEnv: "" };
 
 function isOwnerUser(u) { return Boolean(u && OWNER_EMAILS.includes((u.email || "").toLowerCase())); }
 function todayUTC() { return new Date().toISOString().slice(0, 10); }
 
 // ==========================================
-// PRIVACY-SAFE COUNTRY/STATE TRACKING (NO IP STORED)
+// PRIVACY-SAFE COUNTRY/STATE TRACKING (NO IP)
 // ==========================================
 let cachedGeo = null;
 async function getGeoLocationSafe() {
@@ -80,17 +75,16 @@ async function trackSocialEvent(type, linkId = null) {
       await updateDoc(doc(db, "social_links", linkId), { clicks: increment(1) });
     }
     await setDoc(dailyRef, dailyUpdate, { merge: true });
-
     await setDoc(totalsRef, {
       [type === "view" ? "views" : "clicks"]: increment(1),
       [`countries.${geo.country}.${type === "view" ? "views" : "clicks"}`]: increment(1),
       [`states.${geo.country} - ${geo.state}.${type === "view" ? "views" : "clicks"}`]: increment(1)
     }, { merge: true });
-  } catch { /* ignore if rules not published yet */ }
+  } catch {}
 }
 
 // ==========================================
-// REAL-TIME LISTENERS
+// REAL-TIME FIRESTORE LISTENERS
 // ==========================================
 onSnapshot(doc(db, "site_config", "main"), (snap) => {
   if (!snap.exists()) return;
@@ -108,9 +102,7 @@ onSnapshot(doc(db, "site_config", "main"), (snap) => {
 });
 
 onSnapshot(doc(db, "site_config", "social_profile"), (snap) => {
-  if (snap.exists()) {
-    socialProfile = { ...socialProfile, ...snap.data() };
-  }
+  if (snap.exists()) socialProfile = { ...socialProfile, ...snap.data() };
   renderPublicSocialLinks();
   lucide.createIcons();
 });
@@ -169,7 +161,6 @@ function renderPublicSocialLinks() {
   const nlCard = document.getElementById("slNewsletterCard");
   if (nlCard) nlCard.classList.toggle("hidden", socialProfile.newsletterEnabled === false);
 
-  // Social Icons Row
   const row = document.getElementById("slSocialIconsRow");
   if (row) {
     const s = socialProfile.socials || {};
@@ -182,16 +173,12 @@ function renderPublicSocialLinks() {
       { key: "beacons", label: "Beacons", icon: "sparkles" },
       { key: "email", label: "Email", icon: "mail", isMail: true }
     ];
-    row.innerHTML = iconDefs
-      .filter((d) => s[d.key])
-      .map((d) => {
-        const href = d.isMail && !s[d.key].startsWith("mailto:") ? `mailto:${s[d.key]}` : s[d.key];
-        return `<a href="${href}" target="_blank" rel="noopener" class="sl-social-icon" title="${d.label}"><i data-lucide="${d.icon}"></i></a>`;
-      })
-      .join("");
+    row.innerHTML = iconDefs.filter((d) => s[d.key]).map((d) => {
+      const href = d.isMail && !s[d.key].startsWith("mailto:") ? `mailto:${s[d.key]}` : s[d.key];
+      return `<a href="${href}" target="_blank" rel="noopener" class="sl-social-icon" title="${d.label}"><i data-lucide="${d.icon}"></i></a>`;
+    }).join("");
   }
 
-  // Link Cards
   const container = document.getElementById("slLinksContainer");
   if (!container) return;
   container.innerHTML = "";
@@ -209,8 +196,12 @@ function renderPublicSocialLinks() {
     a.href = link.url || "#";
     if (!isInternal) { a.target = "_blank"; a.rel = "noopener"; }
 
+    const iconHTML = link.customIconUrl
+      ? `<img src="${link.customIconUrl}" alt="" />`
+      : `<i data-lucide="${link.icon || "link"}"></i>`;
+
     a.innerHTML = `
-      <div class="sl-link-icon"><i data-lucide="${link.icon || "link"}"></i></div>
+      <div class="sl-link-icon">${iconHTML}</div>
       <div class="sl-link-text">
         <strong>${link.title}</strong>
         ${link.description ? `<span>${link.description}</span>` : ""}
@@ -220,50 +211,28 @@ function renderPublicSocialLinks() {
 
     a.addEventListener("click", (e) => {
       trackSocialEvent("click", link.id);
-      if (isInternal) {
-        e.preventDefault();
-        switchSection(link.url.replace("#", ""));
-      }
+      if (isInternal) { e.preventDefault(); switchSection(link.url.replace("#", "")); }
     });
-
     container.appendChild(a);
   });
 }
 
-// Newsletter Subscription
 document.getElementById("openPrivacyModalBtn").addEventListener("click", () => openModal("privacyModal"));
-
 document.getElementById("slNewsletterForm").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const input = document.getElementById("slNewsletterEmail");
-  const msgEl = document.getElementById("slNewsletterMsg");
-  const btn = document.getElementById("slNewsletterBtn");
+  const input = document.getElementById("slNewsletterEmail"), msgEl = document.getElementById("slNewsletterMsg"), btn = document.getElementById("slNewsletterBtn");
   const email = input.value.trim().toLowerCase();
-
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return showBoxMsg(msgEl, "Please enter a valid email address.", "error");
-  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showBoxMsg(msgEl, "Please enter a valid email address.", "error");
 
   btn.disabled = true;
   try {
     const existing = await getDocs(query(collection(db, "newsletter_subscribers"), where("email", "==", email)));
-    if (!existing.empty) {
-      showBoxMsg(msgEl, "You are already subscribed!", "success");
-      input.value = "";
-      return;
-    }
-    await addDoc(collection(db, "newsletter_subscribers"), {
-      email,
-      active: true,
-      subscribedAt: new Date().toISOString()
-    });
+    if (!existing.empty) { showBoxMsg(msgEl, "You are already subscribed!", "success"); input.value = ""; return; }
+    await addDoc(collection(db, "newsletter_subscribers"), { email, active: true, subscribedAt: new Date().toISOString() });
     showBoxMsg(msgEl, "Subscribed! Thank you for joining.", "success");
     input.value = "";
-  } catch {
-    showBoxMsg(msgEl, "Could not subscribe right now. Check Firestore rules.", "error");
-  } finally {
-    btn.disabled = false;
-  }
+  } catch { showBoxMsg(msgEl, "Could not subscribe right now.", "error"); }
+  finally { btn.disabled = false; }
 });
 
 // ==========================================
@@ -285,10 +254,6 @@ document.addEventListener("keydown", (e) => {
   else if (e.key === "Escape") document.querySelectorAll(".modal-backdrop.open").forEach((m) => m.classList.remove("open"));
 });
 
-const scrollTopBtn = document.getElementById("scrollTopBtn");
-window.addEventListener("scroll", () => scrollTopBtn.classList.toggle("hidden", window.scrollY < 320));
-scrollTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
-
 function switchSection(sec) {
   document.querySelectorAll(".nav-item").forEach((b) => b.classList.toggle("active", b.dataset.section === sec));
   document.querySelectorAll(".page-section").forEach((s) => s.classList.toggle("active", s.id === `section-${sec}`));
@@ -301,13 +266,19 @@ document.querySelectorAll(".nav-item").forEach((b) => b.addEventListener("click"
 const dropdowns = document.querySelectorAll(".dropdown");
 document.getElementById("uploadMenuBtn").addEventListener("click", (e) => { e.stopPropagation(); document.getElementById("profileDropdown").classList.remove("open"); document.getElementById("uploadDropdown").classList.toggle("open"); });
 document.getElementById("profileMenuBtn").addEventListener("click", (e) => { e.stopPropagation(); document.getElementById("uploadDropdown").classList.remove("open"); document.getElementById("profileDropdown").classList.toggle("open"); });
-document.addEventListener("click", () => dropdowns.forEach((d) => d.classList.remove("open")));
+document.addEventListener("click", () => {
+  dropdowns.forEach((d) => d.classList.remove("open"));
+  document.querySelectorAll(".post-dots-wrap.open").forEach((p) => p.classList.remove("open"));
+});
 
 document.getElementById("navUploadCommunityBtn").addEventListener("click", () => {
   if (!currentUser) return openAuthModal("Sign in to upload a Community Post.");
   if (currentUser.banned) return showToast("Your account is restricted.");
-  document.getElementById("uploadForm").reset(); currentFileDataUrl = "";
+  document.getElementById("uploadForm").reset();
+  currentFileDataUrl = "";
+  document.getElementById("uploadFileName").textContent = "No image chosen";
   document.getElementById("uploadPreviewImg").style.display = "none";
+  document.getElementById("previewPlaceholder").style.display = "block";
   openModal("uploadModal");
 });
 document.getElementById("navCreateCollectionBtn").addEventListener("click", () => {
@@ -316,32 +287,12 @@ document.getElementById("navCreateCollectionBtn").addEventListener("click", () =
 });
 
 // ==========================================
-// MODS, PNGS, PRODUCTS, POLLS, COMMUNITY
+// MODS (BEDROCK & JAVA ONLY + SEARCH)
 // ==========================================
-function buildChips(id, items, key) {
-  const box = document.getElementById(id); box.innerHTML = "";
-  items.forEach((val) => {
-    const b = document.createElement("button"); b.type = "button";
-    b.className = `filter-chip ${modFilters[key] === val ? "active" : ""}`; b.textContent = val;
-    b.addEventListener("click", () => { modFilters[key] = modFilters[key] === val ? "" : val; buildAllFilters(); renderMods(); lucide.createIcons(); });
-    box.appendChild(b);
-  });
-}
-function buildAllFilters() {
-  buildChips("bedrockVersionChips", BEDROCK_VERSIONS, "bedrockVersion");
-  buildChips("javaLoaderChips", JAVA_LOADERS, "javaLoader");
-  buildChips("javaVersionChips", JAVA_VERSIONS, "javaVersion");
-  buildChips("javaCategoryChips", JAVA_CATEGORIES, "javaCategory");
-  buildChips("javaEnvChips", JAVA_ENVS, "javaEnv");
-}
-buildAllFilters();
-
 const modsSearchInput = document.getElementById("modsSearchInput"), modsSearchClear = document.getElementById("modsSearchClear");
 document.querySelectorAll(".edition-tab").forEach((tab) => tab.addEventListener("click", () => {
   activeModEdition = tab.dataset.edition;
   document.querySelectorAll(".edition-tab").forEach((t) => t.classList.toggle("active", t === tab));
-  document.getElementById("bedrockFiltersBox").classList.toggle("hidden", activeModEdition !== "Bedrock");
-  document.getElementById("javaFiltersBox").classList.toggle("hidden", activeModEdition !== "Java");
   modsSearchInput.value = modSearchByEdition[activeModEdition];
   modsSearchInput.placeholder = `Search ${activeModEdition} mods...`;
   modsSearchClear.classList.toggle("hidden", !modsSearchInput.value);
@@ -349,28 +300,15 @@ document.querySelectorAll(".edition-tab").forEach((tab) => tab.addEventListener(
 }));
 modsSearchInput.addEventListener("input", () => { modSearchByEdition[activeModEdition] = modsSearchInput.value; modsSearchClear.classList.toggle("hidden", !modsSearchInput.value); renderMods(); lucide.createIcons(); });
 modsSearchClear.addEventListener("click", () => { modsSearchInput.value = ""; modSearchByEdition[activeModEdition] = ""; modsSearchClear.classList.add("hidden"); renderMods(); lucide.createIcons(); });
-document.getElementById("modsSortSelect").addEventListener("change", () => { renderMods(); lucide.createIcons(); });
-document.getElementById("clearModFiltersBtn").addEventListener("click", () => { modFilters = { bedrockVersion: "", javaLoader: "", javaVersion: "", javaCategory: "", javaEnv: "" }; buildAllFilters(); renderMods(); lucide.createIcons(); });
 
 function renderMods() {
   const g = document.getElementById("modsGrid"); if (!g) return; g.innerHTML = "";
   const term = (modSearchByEdition[activeModEdition] || "").trim().toLowerCase();
-  let list = liveMods.filter((m) => {
+  const list = liveMods.filter((m) => {
     if ((m.edition || "Java") !== activeModEdition) return false;
-    if (term && !(m.title || "").toLowerCase().includes(term) && !(m.subtitle || "").toLowerCase().includes(term)) return false;
-    if (activeModEdition === "Bedrock") { if (modFilters.bedrockVersion && !(m.version || "").includes(modFilters.bedrockVersion)) return false; }
-    else {
-      if (modFilters.javaLoader && (m.loader || "").toLowerCase() !== modFilters.javaLoader.toLowerCase()) return false;
-      if (modFilters.javaVersion && !(m.version || "").includes(modFilters.javaVersion)) return false;
-      if (modFilters.javaCategory && (m.category || "").toLowerCase() !== modFilters.javaCategory.toLowerCase()) return false;
-      if (modFilters.javaEnv && (m.environment || "").toLowerCase() !== modFilters.javaEnv.toLowerCase()) return false;
-    }
-    return true;
+    if (!term) return true;
+    return (m.title || "").toLowerCase().includes(term) || (m.subtitle || "").toLowerCase().includes(term) || (m.hashtags || "").toLowerCase().includes(term);
   });
-  const s = document.getElementById("modsSortSelect").value;
-  if (s === "views") list.sort((a, b) => (b.views || 0) - (a.views || 0));
-  else if (s === "likes") list.sort((a, b) => (b.likes?.length || 0) - (a.likes?.length || 0));
-  else if (s === "az") list.sort((a, b) => (a.title || "").localeCompare(b.title || ""));
   if (!list.length) return (g.innerHTML = `<div class="empty-card">No ${activeModEdition} mods found.</div>`);
   list.forEach((m) => g.appendChild(buildItemCard(m)));
 }
@@ -404,20 +342,35 @@ document.getElementById("modCommentForm").addEventListener("submit", async (e) =
   inp.value = ""; showToast("Comment posted!");
 });
 
-function renderProducts() {
-  const g = document.getElementById("productsGrid"); if (!g) return; g.innerHTML = "";
-  if (!liveProducts.length) return (g.innerHTML = `<div class="empty-card">No products published yet.</div>`);
-  liveProducts.forEach((p) => g.appendChild(buildItemCard(p)));
-}
-
+// ==========================================
+// PNGS (HIDDEN HASHTAGS SEARCH) & PRODUCTS
+// ==========================================
 const pngSearchInput = document.getElementById("pngSearchInput"), pngSearchClear = document.getElementById("pngSearchClear");
 pngSearchInput.addEventListener("input", () => { pngSearchClear.classList.toggle("hidden", !pngSearchInput.value); renderPngs(); lucide.createIcons(); });
 pngSearchClear.addEventListener("click", () => { pngSearchInput.value = ""; pngSearchClear.classList.add("hidden"); renderPngs(); lucide.createIcons(); });
+
 function renderPngs() {
   const g = document.getElementById("pngGrid"); if (!g) return; g.innerHTML = "";
-  const t = pngSearchInput.value.trim().toLowerCase();
-  const list = liveUploads.filter((m) => m.type === "PNG" && (!t || (m.title || "").toLowerCase().includes(t)));
+  const t = pngSearchInput.value.trim().toLowerCase().replace(/^#/, "");
+  const list = liveUploads.filter((m) => {
+    if (m.type !== "PNG") return false;
+    if (!t) return true;
+    // Search matches visible title OR hidden hashtags!
+    return (m.title || "").toLowerCase().includes(t) || (m.hashtags || "").toLowerCase().includes(t);
+  });
   if (!list.length) return (g.innerHTML = `<div class="empty-card">No Minecraft PNGs found.</div>`);
+  list.forEach((p) => g.appendChild(buildItemCard(p)));
+}
+
+const prodSearchInput = document.getElementById("productsSearchInput"), prodSearchClear = document.getElementById("productsSearchClear");
+prodSearchInput.addEventListener("input", () => { prodSearchClear.classList.toggle("hidden", !prodSearchInput.value); renderProducts(); lucide.createIcons(); });
+prodSearchClear.addEventListener("click", () => { prodSearchInput.value = ""; prodSearchClear.classList.add("hidden"); renderProducts(); lucide.createIcons(); });
+
+function renderProducts() {
+  const g = document.getElementById("productsGrid"); if (!g) return; g.innerHTML = "";
+  const t = prodSearchInput.value.trim().toLowerCase();
+  const list = liveProducts.filter((p) => !t || (p.title || "").toLowerCase().includes(t) || (p.price || "").toLowerCase().includes(t));
+  if (!list.length) return (g.innerHTML = `<div class="empty-card">No products found.</div>`);
   list.forEach((p) => g.appendChild(buildItemCard(p)));
 }
 
@@ -437,16 +390,52 @@ document.getElementById("pngDownloadBtn").addEventListener("click", async () => 
   document.body.appendChild(a); a.click(); a.remove(); showToast("Downloading...");
 });
 
+// ==========================================
+// COMMUNITY POSTS (3-DOTS EDIT / DELETE + SEARCH)
+// ==========================================
 const commSearch = document.getElementById("communitySearchInput"), commClear = document.getElementById("communitySearchClear");
 commSearch.addEventListener("input", () => { commClear.classList.toggle("hidden", !commSearch.value); renderCommunityPosts(); lucide.createIcons(); });
 commClear.addEventListener("click", () => { commSearch.value = ""; commClear.classList.add("hidden"); renderCommunityPosts(); lucide.createIcons(); });
+
 function renderCommunityPosts() {
   const g = document.getElementById("communityGrid"); if (!g) return; g.innerHTML = "";
   const t = commSearch.value.trim().toLowerCase();
-  const list = liveUploads.filter((u) => u.type === "Community" && (!t || (u.title || "").toLowerCase().includes(t) || (u.author || "").toLowerCase().includes(t)));
-  if (!list.length) return (g.innerHTML = `<div class="empty-card">No community posts yet.</div>`);
+  const list = liveUploads.filter((u) => {
+    if (u.type !== "Community") return false;
+    if (!t) return true;
+    return (u.title || "").toLowerCase().includes(t) || (u.description || "").toLowerCase().includes(t) || (u.hashtags || "").toLowerCase().includes(t) || (u.author || "").toLowerCase().includes(t);
+  });
+  if (!list.length) return (g.innerHTML = `<div class="empty-card">No community posts found.</div>`);
   list.forEach((p) => g.appendChild(buildItemCard(p)));
 }
+
+document.getElementById("editPostForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!editingPostId || !currentUser) return;
+  try {
+    await updateDoc(doc(db, "uploads", editingPostId), {
+      title: document.getElementById("editPostTitle").value.trim(),
+      description: document.getElementById("editPostDesc").value.trim(),
+      hashtags: document.getElementById("editPostHashtags").value.trim()
+    });
+    closeModal("editPostModal");
+    showToast("Post updated!");
+  } catch {
+    showToast("Could not update post.");
+  }
+});
+
+document.getElementById("confirmDeletePostBtn").addEventListener("click", async () => {
+  if (!deletingPostId || !currentUser) return;
+  try {
+    await deleteDoc(doc(db, "uploads", deletingPostId));
+    closeModal("deletePostModal");
+    deletingPostId = null;
+    showToast("Post deleted permanently.");
+  } catch {
+    showToast("Could not delete post.");
+  }
+});
 
 function openPostComments(post) { activeCommentPost = post; document.getElementById("postCommentsTitle").textContent = `Comments — ${post.title}`; renderPostCommentsList(post); openModal("postCommentsModal"); }
 function renderPostCommentsList(post) {
@@ -472,28 +461,74 @@ async function toggleLike(item) {
   try { await updateDoc(doc(db, col, item.id), { likes }); } catch {}
 }
 
+// ==========================================
+// BUILD ITEM CARD (3-DOTS MENU ON TOP-LEFT FOR OWN POSTS)
+// ==========================================
 function buildItemCard(item) {
   const saved = isItemInAnyCollection(item.id);
   const isMod = item.type === "Mod", isPng = item.type === "PNG", isComm = item.type === "Community", isProd = item.type === "Product";
   const liked = currentUser && (item.likes || []).includes(currentUser.id);
+  const isMyPost = isComm && currentUser && item.authorId === currentUser.id;
+
   const card = document.createElement("div");
   card.className = `item-card ${isPng || isMod ? "clickable" : ""}`;
   const icon = isMod ? "blocks" : isProd ? "shopping-bag" : isComm ? "camera" : "image";
   const thumb = item.thumb ? `<img src="${item.thumb}" alt="${item.title}"/>` : `<div class="thumb-placeholder"><i data-lucide="${icon}"></i></div>`;
 
+  // Top-left 3 dots ONLY on user's own Community Post
+  const topLeftControls = isMyPost
+    ? `<div class="post-dots-wrap">
+         <button type="button" class="post-dots-btn" title="Post options"><i data-lucide="more-vertical"></i></button>
+         <div class="post-dots-menu">
+           <button type="button" class="dropdown-item edit-post-btn"><i data-lucide="pencil"></i><span>Edit</span></button>
+           <button type="button" class="dropdown-item danger del-post-btn"><i data-lucide="trash-2"></i><span>Delete</span></button>
+         </div>
+       </div>`
+    : (item.featured ? `<span class="featured-ribbon">Featured</span>` : "");
+
   card.innerHTML = `
-    ${item.featured ? `<span class="featured-ribbon">Featured</span>` : ""}
+    ${topLeftControls}
     <button type="button" class="card-save-top ${saved ? "saved" : ""}" title="Save"><i data-lucide="${saved ? "bookmark-check" : "bookmark"}"></i></button>
     <div class="item-thumb ${isComm ? "community-thumb" : ""}">${thumb}</div>
     <div class="item-body">
-      <div class="item-top"><div class="item-title">${item.title}</div><span class="item-badge">${isMod ? (item.edition || "Java") : isComm ? "Post" : item.type}</span></div>
+      <div class="item-top">
+        <div class="item-title">${item.title}</div>
+        ${isMod ? `<span class="item-badge">${item.edition || "Java"}</span>` : ""}
+      </div>
+      ${isComm && item.description ? `<div class="post-desc-text">${item.description}</div>` : ""}
+      ${isComm && item.hashtags ? `<div class="post-hashtags-text">${item.hashtags}</div>` : ""}
       <div class="item-sub">${isProd ? (item.price || item.subtitle || "") : isComm ? `by ${item.author || "User"} ${item.isOwner ? OWNER_BADGE_INLINE : ""}` : (item.subtitle || "")}</div>
       <div class="card-social-bar">
         <button type="button" class="social-action-btn like-btn ${liked ? "liked" : ""}"><i data-lucide="heart"></i><span>${(item.likes || []).length}</span></button>
-        ${isProd && item.url ? `<a href="${item.url}" target="_blank" rel="noopener" class="btn-link-sm">Buy Now →</a>` : isComm ? `<button type="button" class="social-action-btn comment-btn"><i data-lucide="message-circle"></i><span>${(item.comments || []).length}</span></button>` : isMod ? `<span>${item.views || 0} views</span>` : `<span>Download</span>`}
+        ${isProd && item.url ? `<a href="${item.url}" target="_blank" rel="noopener" class="btn-link-sm">Buy →</a>` : isComm ? `<button type="button" class="social-action-btn comment-btn"><i data-lucide="message-circle"></i><span>${(item.comments || []).length}</span></button>` : isMod ? `<span>${item.views || 0} views</span>` : `<span>Download</span>`}
       </div>
     </div>
   `;
+
+  if (isMyPost) {
+    const dotsWrap = card.querySelector(".post-dots-wrap");
+    card.querySelector(".post-dots-btn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      document.querySelectorAll(".post-dots-wrap.open").forEach((p) => { if (p !== dotsWrap) p.classList.remove("open"); });
+      dotsWrap.classList.toggle("open");
+    });
+    card.querySelector(".edit-post-btn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      dotsWrap.classList.remove("open");
+      editingPostId = item.id;
+      document.getElementById("editPostTitle").value = item.title || "";
+      document.getElementById("editPostDesc").value = item.description || "";
+      document.getElementById("editPostHashtags").value = item.hashtags || "";
+      openModal("editPostModal");
+    });
+    card.querySelector(".del-post-btn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      dotsWrap.classList.remove("open");
+      deletingPostId = item.id;
+      openModal("deletePostModal");
+    });
+  }
+
   card.querySelector(".card-save-top").addEventListener("click", (e) => { e.stopPropagation(); openSavePicker(item); });
   card.querySelector(".like-btn").addEventListener("click", (e) => { e.stopPropagation(); toggleLike(item); });
   const cBtn = card.querySelector(".comment-btn"); if (cBtn) cBtn.addEventListener("click", (e) => { e.stopPropagation(); openPostComments(item); });
@@ -502,6 +537,9 @@ function buildItemCard(item) {
   return card;
 }
 
+// ==========================================
+// POLLS, AUTH, PROFILE, COLLECTIONS, UPLOAD, SETTINGS
+// ==========================================
 async function togglePollVote(poll, opt) {
   if (!currentUser) return openAuthModal("Sign in to vote.");
   const f = opt === 1 ? "option1Votes" : "option2Votes";
@@ -524,9 +562,6 @@ function renderPolls() {
   });
 }
 
-// ==========================================
-// AUTH, PROFILE, COLLECTIONS, UPLOAD, SETTINGS
-// ==========================================
 const authModal = document.getElementById("authModal"), authMainView = document.getElementById("authMainView"), forgotView = document.getElementById("forgotView"), statusMsg = document.getElementById("statusMsg");
 let authMode = "signin";
 function openAuthModal(r = "", cb = null) { pendingAction = cb; authMainView.classList.remove("hidden"); forgotView.classList.add("hidden"); document.getElementById("comingSoonBox").classList.add("hidden"); statusMsg.classList.add("hidden"); setAuthMode("signin"); if (r) document.getElementById("authSubtext").textContent = r; authModal.classList.add("open"); }
@@ -618,9 +653,14 @@ document.getElementById("openEditProfileBtn").addEventListener("click", () => {
   document.getElementById("editNameInput").value = currentUser.displayName || currentUser.username;
   document.getElementById("editUsernameInput").value = currentUser.username;
   document.getElementById("editBioInput").value = currentUser.bio || "";
+  document.getElementById("editAvatarFileName").textContent = "No file selected";
   openModal("editProfileModal");
 });
-document.getElementById("editAvatarInput").addEventListener("change", (e) => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = (ev) => { pendingAvatarDataUrl = ev.target.result; }; r.readAsDataURL(f); });
+document.getElementById("editAvatarInput").addEventListener("change", (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  document.getElementById("editAvatarFileName").textContent = f.name;
+  const r = new FileReader(); r.onload = (ev) => { pendingAvatarDataUrl = ev.target.result; }; r.readAsDataURL(f);
+});
 document.getElementById("editProfileForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const displayName = document.getElementById("editNameInput").value.trim(), username = document.getElementById("editUsernameInput").value.trim(), bio = document.getElementById("editBioInput").value.trim();
@@ -663,11 +703,24 @@ let currentFileDataUrl = "";
 document.getElementById("uploadFile").addEventListener("change", (e) => {
   const f = e.target.files[0]; if (!f) return;
   if (!f.type.startsWith("image/") || f.size > 700 * 1024) { e.target.value = ""; return showToast("Only images under 700KB allowed."); }
+  document.getElementById("uploadFileName").textContent = f.name;
   const r = new FileReader(); r.onload = (ev) => { currentFileDataUrl = ev.target.result; const img = document.getElementById("uploadPreviewImg"); img.src = currentFileDataUrl; img.style.display = "block"; document.getElementById("previewPlaceholder").style.display = "none"; }; r.readAsDataURL(f);
 });
 document.getElementById("uploadForm").addEventListener("submit", async (e) => {
   e.preventDefault(); if (!currentFileDataUrl) return showToast("Select an image first.");
-  await addDoc(collection(db, "uploads"), { type: "Community", title: document.getElementById("uploadTitle").value.trim(), thumb: currentFileDataUrl, authorId: currentUser.id, author: currentUser.displayName || currentUser.username, isOwner: isOwnerUser(currentUser), likes: [], comments: [], createdAt: new Date().toISOString() });
+  await addDoc(collection(db, "uploads"), {
+    type: "Community",
+    title: document.getElementById("uploadTitle").value.trim(),
+    description: document.getElementById("uploadDesc").value.trim(),
+    hashtags: document.getElementById("uploadHashtags").value.trim(),
+    thumb: currentFileDataUrl,
+    authorId: currentUser.id,
+    author: currentUser.displayName || currentUser.username,
+    isOwner: isOwnerUser(currentUser),
+    likes: [],
+    comments: [],
+    createdAt: new Date().toISOString()
+  });
   closeModal("uploadModal"); switchSection("community"); showToast("Community Post uploaded!");
 });
 
