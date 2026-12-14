@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <!-- MAINTENANCE OVERLAY -->
   <div class="maintenance-screen hidden" id="maintenanceScreen">
     <div class="maintenance-card">
       <i data-lucide="wrench" class="maint-icon"></i>
@@ -20,6 +21,7 @@
     </div>
   </div>
 
+  <!-- LIVE ANNOUNCEMENT BANNER -->
   <div class="announcement-banner hidden" id="announcementBanner">
     <span id="announcementText"></span>
     <a id="announcementLink" href="#" target="_blank" rel="noopener" class="hidden">Learn More →</a>
@@ -36,7 +38,7 @@
     </div>
 
     <div class="topbar-actions">
-      <!-- UPLOAD DROPDOWN (ONLY COMMUNITY POST & CREATE COLLECTION) -->
+      <!-- UPLOAD DROPDOWN (COMMUNITY POST & CREATE COLLECTION) -->
       <div class="dropdown" id="uploadDropdown">
         <button class="btn-upload" id="uploadMenuBtn" type="button">
           <i data-lucide="upload"></i>
@@ -64,9 +66,11 @@
 
   <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
 
+  <!-- LEFT SIDEBAR -->
   <aside class="sidebar" id="sidebar">
     <nav class="nav-list">
       <button class="nav-item active" data-section="home"><i data-lucide="home"></i><span>Home</span></button>
+      <button class="nav-item" data-section="sociallinks"><i data-lucide="link"></i><span>Social Links</span></button>
       <button class="nav-item" data-section="mods"><i data-lucide="blocks"></i><span>Mods</span></button>
       <button class="nav-item" data-section="pngs"><i data-lucide="layers"></i><span>Minecraft PNGs</span></button>
       <button class="nav-item" data-section="products"><i data-lucide="shopping-bag"></i><span>Products</span></button>
@@ -79,10 +83,62 @@
 
   <div class="app-shell">
     <main class="main-content">
-      <!-- 1. HOME SECTION (BLANK) -->
+      <!-- 1. HOME SECTION (BLANK AS REQUESTED) -->
       <section class="page-section active" id="section-home"></section>
 
-      <!-- 2. MODS SECTION -->
+      <!-- 2. SOCIAL LINKS SECTION (OWNER LINK-IN-BIO) -->
+      <section class="page-section" id="section-sociallinks">
+        <div class="sociallinks-wrap">
+          <!-- OWNER PROFILE CARD -->
+          <div class="sl-profile-card">
+            <div class="sl-avatar" id="slProfileAvatar"><span>R</span></div>
+            <div class="sl-name-row">
+              <h1 id="slProfileName">Rehan</h1>
+              <span class="owner-badges" id="slVerifiedBadge">
+                <svg class="blue-tick" viewBox="0 0 24 24" width="19" height="19" aria-label="Verified">
+                  <circle cx="12" cy="12" r="10" fill="#00c2ff"/>
+                  <path d="M8.5 12.5l2.2 2.2 4.8-5" stroke="#07131a" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span class="owner-pill"><i data-lucide="crown"></i> OWNER</span>
+              </span>
+            </div>
+            <p class="sl-bio" id="slProfileBio">Minecraft Content Creator & Web Developer from Hyderabad. Mods, PNGs, Royal SMP & Gaming!</p>
+
+            <!-- SOCIAL ICONS ROW (SYNCED FROM ADMIN) -->
+            <div class="sl-socials-row" id="slSocialIconsRow"></div>
+          </div>
+
+          <!-- LIVE LINK CARDS -->
+          <div class="sl-links-list" id="slLinksContainer"></div>
+
+          <!-- NEWSLETTER SUBSCRIBE BLOCK -->
+          <div class="sl-newsletter-card" id="slNewsletterCard">
+            <div class="sl-nl-header">
+              <i data-lucide="bell-ring"></i>
+              <div>
+                <h3>Join My Newsletter</h3>
+                <p>Get notified when I drop new Minecraft mods, PNG packs, and videos.</p>
+              </div>
+            </div>
+
+            <form id="slNewsletterForm" class="sl-newsletter-form">
+              <input type="email" id="slNewsletterEmail" placeholder="Enter your email address..." required />
+              <button type="submit" class="btn-primary" id="slNewsletterBtn">Subscribe</button>
+            </form>
+
+            <p class="sl-consent-text">By subscribing, you agree to receive updates from MinecraftHangout. Unsubscribe anytime.</p>
+            <div class="status-msg hidden" id="slNewsletterMsg"></div>
+          </div>
+
+          <!-- PRIVACY & COOKIE NOTICE -->
+          <div class="sl-privacy-note">
+            <span>We collect anonymous page views (Country/State only, never full IP) and emails if subscribed.</span>
+            <button type="button" id="openPrivacyModalBtn">Privacy Policy</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. MODS SECTION -->
       <section class="page-section" id="section-mods">
         <div class="section-header"><h1>Mods</h1><p>Filter Bedrock & Java mods and click any card for Modrinth & CurseForge links.</p></div>
         <div class="mods-top-controls">
@@ -117,7 +173,7 @@
         </div>
       </section>
 
-      <!-- 3. PNGS SECTION -->
+      <!-- 4. PNGS SECTION -->
       <section class="page-section" id="section-pngs">
         <div class="section-header"><h1>Minecraft PNGs</h1><p>Click any PNG to preview & download.</p></div>
         <div class="search-bar-wrap">
@@ -128,19 +184,19 @@
         <div class="cards-grid" id="pngGrid"></div>
       </section>
 
-      <!-- 4. PRODUCTS SECTION -->
+      <!-- 5. PRODUCTS SECTION -->
       <section class="page-section" id="section-products">
         <div class="section-header"><h1>Products</h1><p>Curated Minecraft gear & affiliate picks.</p></div>
         <div class="cards-grid" id="productsGrid"></div>
       </section>
 
-      <!-- 5. POLLS SECTION -->
+      <!-- 6. POLLS SECTION -->
       <section class="page-section" id="section-polls">
         <div class="section-header"><h1>Polls</h1><p>Vote on community polls. You can vote for one or both options!</p></div>
         <div class="polls-grid" id="pollsGrid"></div>
       </section>
 
-      <!-- 6. COMMUNITY POST SECTION -->
+      <!-- 7. COMMUNITY POST SECTION -->
       <section class="page-section" id="section-community">
         <div class="section-header"><h1>Community Post</h1><p>Screenshots, builds, and Minecraft photos.</p></div>
         <div class="search-bar-wrap">
@@ -151,7 +207,7 @@
         <div class="cards-grid" id="communityGrid"></div>
       </section>
 
-      <!-- 7. COLLECTIONS SECTION -->
+      <!-- 8. COLLECTIONS SECTION -->
       <section class="page-section" id="section-collections">
         <div class="section-header row-between">
           <div><h1>Collections</h1><p>Organize your saved items.</p></div>
@@ -160,7 +216,7 @@
         <div id="collectionsContainer"></div>
       </section>
 
-      <!-- 8. PROFILE SECTION -->
+      <!-- 9. PROFILE SECTION -->
       <section class="page-section" id="section-profile">
         <div class="profile-hero-card">
           <div class="profile-hero-left">
@@ -184,7 +240,7 @@
         <div class="profile-section-block"><h2 class="sub-heading">Collections</h2><div id="profileCollectionsWrap"></div></div>
       </section>
 
-      <!-- 9. SETTINGS SECTION -->
+      <!-- 10. SETTINGS SECTION -->
       <section class="page-section" id="section-settings">
         <div class="section-header"><h1>Settings</h1><p>Manage your account, appearance, and language.</p></div>
         <div class="settings-layout">
@@ -224,6 +280,18 @@
         </div>
       </section>
     </main>
+  </div>
+
+  <!-- PRIVACY POLICY MODAL -->
+  <div class="modal-backdrop" id="privacyModal">
+    <div class="modal">
+      <div class="modal-header"><h3>Privacy Policy & Analytics</h3><button class="icon-close" data-close-modal="privacyModal" type="button"><i data-lucide="x"></i></button></div>
+      <div class="modal-body">
+        <p class="modal-text"><strong>1. Analytics:</strong> We count page views and link clicks using approximate Country/State only. We never store your full IP address.</p>
+        <p class="modal-text"><strong>2. Newsletter:</strong> If you subscribe, your email is stored securely in Firebase solely to send MinecraftHangout updates. Every email includes a 1-click unsubscribe option.</p>
+        <div class="modal-footer"><button type="button" class="btn-primary" data-close-modal="privacyModal">Got It</button></div>
+      </div>
+    </div>
   </div>
 
   <!-- MOD DETAIL MODAL -->
@@ -290,7 +358,7 @@
     </div>
   </div>
 
-  <!-- AUTH MODAL (FIXED TEXT SIZE + GOOGLE & MICROSOFT ICONS) -->
+  <!-- AUTH MODAL -->
   <div class="modal-backdrop" id="authModal">
     <div class="auth-card modal-auth">
       <button class="auth-close-btn" id="closeAuthModal" type="button"><i data-lucide="x"></i></button>
