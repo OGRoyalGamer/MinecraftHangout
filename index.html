@@ -38,7 +38,7 @@
     </div>
 
     <div class="topbar-actions">
-      <!-- UPLOAD DROPDOWN (COMMUNITY POST & CREATE COLLECTION) -->
+      <!-- UPLOAD DROPDOWN -->
       <div class="dropdown" id="uploadDropdown">
         <button class="btn-upload" id="uploadMenuBtn" type="button">
           <i data-lucide="upload"></i>
@@ -83,13 +83,12 @@
 
   <div class="app-shell">
     <main class="main-content">
-      <!-- 1. HOME SECTION (BLANK AS REQUESTED) -->
+      <!-- 1. HOME SECTION -->
       <section class="page-section active" id="section-home"></section>
 
-      <!-- 2. SOCIAL LINKS SECTION (OWNER LINK-IN-BIO) -->
+      <!-- 2. SOCIAL LINKS SECTION -->
       <section class="page-section" id="section-sociallinks">
         <div class="sociallinks-wrap">
-          <!-- OWNER PROFILE CARD -->
           <div class="sl-profile-card">
             <div class="sl-avatar" id="slProfileAvatar"><span>R</span></div>
             <div class="sl-name-row">
@@ -103,15 +102,11 @@
               </span>
             </div>
             <p class="sl-bio" id="slProfileBio">Minecraft Content Creator & Web Developer from Hyderabad. Mods, PNGs, Royal SMP & Gaming!</p>
-
-            <!-- SOCIAL ICONS ROW (SYNCED FROM ADMIN) -->
             <div class="sl-socials-row" id="slSocialIconsRow"></div>
           </div>
 
-          <!-- LIVE LINK CARDS -->
           <div class="sl-links-list" id="slLinksContainer"></div>
 
-          <!-- NEWSLETTER SUBSCRIBE BLOCK -->
           <div class="sl-newsletter-card" id="slNewsletterCard">
             <div class="sl-nl-header">
               <i data-lucide="bell-ring"></i>
@@ -120,17 +115,14 @@
                 <p>Get notified when I drop new Minecraft mods, PNG packs, and videos.</p>
               </div>
             </div>
-
             <form id="slNewsletterForm" class="sl-newsletter-form">
               <input type="email" id="slNewsletterEmail" placeholder="Enter your email address..." required />
               <button type="submit" class="btn-primary" id="slNewsletterBtn">Subscribe</button>
             </form>
-
             <p class="sl-consent-text">By subscribing, you agree to receive updates from MinecraftHangout. Unsubscribe anytime.</p>
             <div class="status-msg hidden" id="slNewsletterMsg"></div>
           </div>
 
-          <!-- PRIVACY & COOKIE NOTICE -->
           <div class="sl-privacy-note">
             <span>We collect anonymous page views (Country/State only, never full IP) and emails if subscribed.</span>
             <button type="button" id="openPrivacyModalBtn">Privacy Policy</button>
@@ -138,56 +130,69 @@
         </div>
       </section>
 
-      <!-- 3. MODS SECTION -->
+      <!-- 3. MODS SECTION (CLEAN: SEARCH + BEDROCK & JAVA ONLY) -->
       <section class="page-section" id="section-mods">
-        <div class="section-header"><h1>Mods</h1><p>Filter Bedrock & Java mods and click any card for Modrinth & CurseForge links.</p></div>
-        <div class="mods-top-controls">
-          <div class="search-bar-wrap" style="margin-bottom:0;flex:1;">
-            <i data-lucide="search" class="search-bar-icon"></i>
-            <input type="text" id="modsSearchInput" placeholder="Search Bedrock mods..." />
-            <button type="button" class="search-clear-btn hidden" id="modsSearchClear"><i data-lucide="x"></i></button>
-          </div>
-          <select id="modsSortSelect" class="sort-select">
-            <option value="newest">Newest</option>
-            <option value="views">Most Viewed</option>
-            <option value="likes">Most Liked</option>
-            <option value="az">Name (A-Z)</option>
-          </select>
+        <div class="section-header">
+          <h1>Mods</h1>
+          <p>Choose Minecraft Bedrock or Minecraft Java and click any mod for Modrinth & CurseForge links.</p>
         </div>
+
+        <div class="search-bar-wrap">
+          <i data-lucide="search" class="search-bar-icon"></i>
+          <input type="text" id="modsSearchInput" placeholder="Search Bedrock mods..." />
+          <button type="button" class="search-clear-btn hidden" id="modsSearchClear" title="Clear"><i data-lucide="x"></i></button>
+        </div>
+
         <div class="edition-tabs">
           <button type="button" class="edition-tab active" data-edition="Bedrock"><i data-lucide="smartphone"></i><span>Minecraft Bedrock</span></button>
           <button type="button" class="edition-tab" data-edition="Java"><i data-lucide="monitor"></i><span>Minecraft Java</span></button>
         </div>
-        <div class="mods-layout">
-          <aside class="mods-filter-sidebar">
-            <div class="filter-head"><h3>Filters</h3><button type="button" class="clear-filters-btn" id="clearModFiltersBtn">Clear all</button></div>
-            <div id="bedrockFiltersBox"><div class="filter-group"><label>Bedrock Version</label><div class="filter-chips" id="bedrockVersionChips"></div></div></div>
-            <div id="javaFiltersBox" class="hidden">
-              <div class="filter-group"><label>Loaders</label><div class="filter-chips" id="javaLoaderChips"></div></div>
-              <div class="filter-group"><label>Game Versions</label><div class="filter-chips" id="javaVersionChips"></div></div>
-              <div class="filter-group"><label>Categories</label><div class="filter-chips" id="javaCategoryChips"></div></div>
-              <div class="filter-group"><label>Environment</label><div class="filter-chips" id="javaEnvChips"></div></div>
-            </div>
-          </aside>
-          <div class="mods-grid-wrap"><div class="cards-grid" id="modsGrid"></div></div>
-        </div>
+
+        <div class="cards-grid mobile-3-grid" id="modsGrid"></div>
       </section>
 
-      <!-- 4. PNGS SECTION -->
+      <!-- 4. MINECRAFT PNGS SECTION -->
       <section class="page-section" id="section-pngs">
-        <div class="section-header"><h1>Minecraft PNGs</h1><p>Click any PNG to preview & download.</p></div>
+        <div class="section-header">
+          <h1>Minecraft PNGs</h1>
+          <p>Click any PNG to preview & download. Search by name or keyword.</p>
+        </div>
+
         <div class="search-bar-wrap">
           <i data-lucide="search" class="search-bar-icon"></i>
-          <input type="text" id="pngSearchInput" placeholder="Search PNGs..." />
-          <button type="button" class="search-clear-btn hidden" id="pngSearchClear"><i data-lucide="x"></i></button>
+          <input type="text" id="pngSearchInput" placeholder="Search Minecraft PNGs..." />
+          <button type="button" class="search-clear-btn hidden" id="pngSearchClear" title="Clear"><i data-lucide="x"></i></button>
         </div>
-        <div class="cards-grid" id="pngGrid"></div>
+
+        <div class="cards-grid mobile-3-grid" id="pngGrid"></div>
+
+        <!-- PNGS DISCLAIMER -->
+        <div class="png-disclaimer-card">
+          <i data-lucide="info"></i>
+          <div>
+            <h4>Disclaimer & Contact</h4>
+            <p>
+              All Minecraft PNG renders, items, and assets shared on this page are for personal, thumbnail, and creative content use. Minecraft is a trademark of Mojang Studios. If you own any asset or face any issue, please contact us at
+              <a href="mailto:contact@example.com">contact@example.com</a>.
+            </p>
+          </div>
+        </div>
       </section>
 
       <!-- 5. PRODUCTS SECTION -->
       <section class="page-section" id="section-products">
-        <div class="section-header"><h1>Products</h1><p>Curated Minecraft gear & affiliate picks.</p></div>
-        <div class="cards-grid" id="productsGrid"></div>
+        <div class="section-header">
+          <h1>Products</h1>
+          <p>Curated Minecraft gear & affiliate picks.</p>
+        </div>
+
+        <div class="search-bar-wrap">
+          <i data-lucide="search" class="search-bar-icon"></i>
+          <input type="text" id="productsSearchInput" placeholder="Search products..." />
+          <button type="button" class="search-clear-btn hidden" id="productsSearchClear" title="Clear"><i data-lucide="x"></i></button>
+        </div>
+
+        <div class="cards-grid mobile-3-grid" id="productsGrid"></div>
       </section>
 
       <!-- 6. POLLS SECTION -->
@@ -198,11 +203,11 @@
 
       <!-- 7. COMMUNITY POST SECTION -->
       <section class="page-section" id="section-community">
-        <div class="section-header"><h1>Community Post</h1><p>Screenshots, builds, and Minecraft photos.</p></div>
+        <div class="section-header"><h1>Community Post</h1><p>Screenshots, builds, and Minecraft photos shared by the community.</p></div>
         <div class="search-bar-wrap">
           <i data-lucide="search" class="search-bar-icon"></i>
-          <input type="text" id="communitySearchInput" placeholder="Search community posts..." />
-          <button type="button" class="search-clear-btn hidden" id="communitySearchClear"><i data-lucide="x"></i></button>
+          <input type="text" id="communitySearchInput" placeholder="Search community posts or #hashtags..." />
+          <button type="button" class="search-clear-btn hidden" id="communitySearchClear" title="Clear"><i data-lucide="x"></i></button>
         </div>
         <div class="cards-grid" id="communityGrid"></div>
       </section>
@@ -282,13 +287,43 @@
     </main>
   </div>
 
+  <!-- EDIT COMMUNITY POST MODAL -->
+  <div class="modal-backdrop" id="editPostModal">
+    <div class="modal">
+      <div class="modal-header"><h3>Edit Community Post</h3><button class="icon-close" data-close-modal="editPostModal" type="button"><i data-lucide="x"></i></button></div>
+      <form id="editPostForm" class="modal-body">
+        <div class="form-group"><label>Title *</label><input type="text" id="editPostTitle" required /></div>
+        <div class="form-group"><label>Description</label><textarea id="editPostDesc" rows="3" placeholder="Write something about your post..."></textarea></div>
+        <div class="form-group"><label>Hashtags</label><input type="text" id="editPostHashtags" placeholder="e.g., #minecraft #build #survival" /></div>
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" data-close-modal="editPostModal">Cancel</button>
+          <button type="submit" class="btn-primary">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- DELETE COMMUNITY POST CONFIRMATION MODAL -->
+  <div class="modal-backdrop" id="deletePostModal">
+    <div class="modal">
+      <div class="modal-header"><h3>Delete Post</h3><button class="icon-close" data-close-modal="deletePostModal" type="button"><i data-lucide="x"></i></button></div>
+      <div class="modal-body">
+        <p class="modal-text">Are you sure you want to permanently delete this post? This action cannot be undone.</p>
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" data-close-modal="deletePostModal">Cancel</button>
+          <button type="button" class="btn-danger" id="confirmDeletePostBtn"><i data-lucide="trash-2"></i><span>Yes, Delete</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- PRIVACY POLICY MODAL -->
   <div class="modal-backdrop" id="privacyModal">
     <div class="modal">
       <div class="modal-header"><h3>Privacy Policy & Analytics</h3><button class="icon-close" data-close-modal="privacyModal" type="button"><i data-lucide="x"></i></button></div>
       <div class="modal-body">
         <p class="modal-text"><strong>1. Analytics:</strong> We count page views and link clicks using approximate Country/State only. We never store your full IP address.</p>
-        <p class="modal-text"><strong>2. Newsletter:</strong> If you subscribe, your email is stored securely in Firebase solely to send MinecraftHangout updates. Every email includes a 1-click unsubscribe option.</p>
+        <p class="modal-text"><strong>2. Newsletter:</strong> If you subscribe, your email is stored securely solely to send MinecraftHangout updates.</p>
         <div class="modal-footer"><button type="button" class="btn-primary" data-close-modal="privacyModal">Got It</button></div>
       </div>
     </div>
@@ -407,16 +442,56 @@
     </div>
   </div>
 
-  <!-- OTHER MODALS -->
+  <!-- OTHER MODALS (CUSTOM FILE BUTTONS INCLUDED) -->
   <div class="modal-backdrop" id="changeEmailModal"><div class="modal"><div class="modal-header"><h3>Change Email</h3><button class="icon-close" data-close-modal="changeEmailModal" type="button"><i data-lucide="x"></i></button></div><form id="emailForm" class="modal-body"><div class="form-group"><label>New Email</label><input type="email" id="newEmail" required /></div><div class="modal-footer"><button type="button" class="btn-secondary" data-close-modal="changeEmailModal">Cancel</button><button type="submit" class="btn-primary">Save</button></div></form></div></div>
   <div class="modal-backdrop" id="changePassModal"><div class="modal"><div class="modal-header"><h3>Change Password</h3><button class="icon-close" data-close-modal="changePassModal" type="button"><i data-lucide="x"></i></button></div><form id="passwordForm" class="modal-body"><div class="form-group"><label>New Password</label><input type="password" id="newPassword" required /></div><div class="form-group"><label>Confirm Password</label><input type="password" id="confirmPassword" required /></div><div class="modal-footer"><button type="button" class="btn-secondary" data-close-modal="changePassModal">Cancel</button><button type="submit" class="btn-primary">Save</button></div></form></div></div>
-  <div class="modal-backdrop" id="editProfileModal"><div class="modal"><div class="modal-header"><h3>Edit Profile</h3><button class="icon-close" data-close-modal="editProfileModal" type="button"><i data-lucide="x"></i></button></div><form id="editProfileForm" class="modal-body"><div class="form-group"><label>Profile Picture</label><input type="file" id="editAvatarInput" accept="image/*" /></div><div class="form-group"><label>Name</label><input type="text" id="editNameInput" required /></div><div class="form-group"><label>Username</label><input type="text" id="editUsernameInput" required /></div><div class="form-group"><label>Bio</label><textarea id="editBioInput" rows="3"></textarea></div><div class="modal-footer"><button type="button" class="btn-secondary" data-close-modal="editProfileModal">Cancel</button><button type="submit" class="btn-primary">Save</button></div></form></div></div>
+
+  <div class="modal-backdrop" id="editProfileModal">
+    <div class="modal">
+      <div class="modal-header"><h3>Edit Profile</h3><button class="icon-close" data-close-modal="editProfileModal" type="button"><i data-lucide="x"></i></button></div>
+      <form id="editProfileForm" class="modal-body">
+        <div class="form-group">
+          <label>Profile Picture</label>
+          <div class="custom-file-wrap">
+            <label for="editAvatarInput" class="custom-file-btn"><i data-lucide="image"></i><span>Choose Photo</span></label>
+            <span class="custom-file-name" id="editAvatarFileName">No file selected</span>
+            <input type="file" id="editAvatarInput" accept="image/*" class="hidden" />
+          </div>
+        </div>
+        <div class="form-group"><label>Name</label><input type="text" id="editNameInput" required /></div>
+        <div class="form-group"><label>Username</label><input type="text" id="editUsernameInput" required /></div>
+        <div class="form-group"><label>Bio</label><textarea id="editBioInput" rows="3"></textarea></div>
+        <div class="modal-footer"><button type="button" class="btn-secondary" data-close-modal="editProfileModal">Cancel</button><button type="submit" class="btn-primary">Save</button></div>
+      </form>
+    </div>
+  </div>
+
   <div class="modal-backdrop" id="collectionModal"><div class="modal"><div class="modal-header"><h3 id="collectionModalTitle">Create Collection</h3><button class="icon-close" data-close-modal="collectionModal" type="button"><i data-lucide="x"></i></button></div><form id="collectionModalForm" class="modal-body"><div class="form-group"><label>Collection Name</label><input type="text" id="collectionModalName" required /></div><div class="modal-footer"><button type="button" class="btn-secondary" data-close-modal="collectionModal">Cancel</button><button type="submit" class="btn-primary">Save</button></div></form></div></div>
   <div class="modal-backdrop" id="savePickerModal"><div class="modal"><div class="modal-header"><h3>Save to Collection</h3><button class="icon-close" data-close-modal="savePickerModal" type="button"><i data-lucide="x"></i></button></div><div class="modal-body"><p class="modal-text" id="savePickerItemTitle"></p><div class="picker-list" id="savePickerList"></div><form id="quickCreateColForm" class="inline-form" style="margin-top:14px;"><input type="text" id="quickColName" placeholder="Create new collection..." required /><button type="submit" class="btn-primary">Create</button></form></div></div></div>
-  <div class="modal-backdrop" id="uploadModal"><div class="modal"><div class="modal-header"><h3>Upload Community Post</h3><button class="icon-close" data-close-modal="uploadModal" type="button"><i data-lucide="x"></i></button></div><form id="uploadForm" class="modal-body"><div class="form-group"><label>Title</label><input type="text" id="uploadTitle" placeholder="e.g., My Survival Castle" required /></div><div class="form-group"><label>Select Photo / Screenshot (under 700KB)</label><input type="file" id="uploadFile" accept="image/*" required /></div><div class="preview-box"><span id="previewPlaceholder">Preview here</span><img id="uploadPreviewImg" alt="Preview" /></div><div class="modal-footer"><button type="button" class="btn-secondary" data-close-modal="uploadModal">Cancel</button><button type="submit" class="btn-primary">Upload</button></div></form></div></div>
+
+  <div class="modal-backdrop" id="uploadModal">
+    <div class="modal">
+      <div class="modal-header"><h3>Upload Community Post</h3><button class="icon-close" data-close-modal="uploadModal" type="button"><i data-lucide="x"></i></button></div>
+      <form id="uploadForm" class="modal-body">
+        <div class="form-group"><label>Title *</label><input type="text" id="uploadTitle" placeholder="e.g., My Survival Castle" required /></div>
+        <div class="form-group"><label>Description (optional)</label><textarea id="uploadDesc" rows="2" placeholder="Describe your screenshot or build..."></textarea></div>
+        <div class="form-group"><label>Hashtags (optional)</label><input type="text" id="uploadHashtags" placeholder="e.g., #minecraft #survival #shaders" /></div>
+        <div class="form-group">
+          <label>Select Photo / Screenshot (under 700KB) *</label>
+          <div class="custom-file-wrap">
+            <label for="uploadFile" class="custom-file-btn"><i data-lucide="upload"></i><span>Select Image</span></label>
+            <span class="custom-file-name" id="uploadFileName">No image chosen</span>
+            <input type="file" id="uploadFile" accept="image/*" class="hidden" />
+          </div>
+        </div>
+        <div class="preview-box"><span id="previewPlaceholder">Preview here</span><img id="uploadPreviewImg" alt="Preview" /></div>
+        <div class="modal-footer"><button type="button" class="btn-secondary" data-close-modal="uploadModal">Cancel</button><button type="submit" class="btn-primary">Upload</button></div>
+      </form>
+    </div>
+  </div>
+
   <div class="modal-backdrop" id="deleteModal"><div class="modal"><div class="modal-header"><h3>Delete Account</h3><button class="icon-close" data-close-modal="deleteModal" type="button"><i data-lucide="x"></i></button></div><div class="modal-body"><p class="modal-text">Permanently delete your account, posts, and collections?</p><div class="modal-footer"><button type="button" class="btn-secondary" data-close-modal="deleteModal">Cancel</button><button type="button" class="btn-danger" id="confirmDeleteBtn">Yes, Delete</button></div></div></div></div>
 
-  <button class="scroll-top-btn hidden" id="scrollTopBtn" title="Back to top"><i data-lucide="arrow-up"></i></button>
   <div class="toast" id="toast"></div>
   <script type="module" src="script.js"></script>
 </body>
