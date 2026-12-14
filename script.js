@@ -25,6 +25,7 @@ lucide.createIcons();
 let currentUser = null, pendingAction = null, editingCollectionId = null, pickerTargetItem = null, pendingAvatarDataUrl = null;
 let activePngPreview = null, activeModModalItem = null, activeCommentPost = null;
 let editingPostId = null, deletingPostId = null;
+let currentFileDataUrl = "";
 
 let liveMods = [], liveUploads = [], liveProducts = [], livePolls = [];
 let socialProfile = { name: "Rehan", bio: "Minecraft Content Creator & Web Developer from Hyderabad. Mods, PNGs, Royal SMP & Gaming!", avatar: "", showVerified: true, newsletterEnabled: true, ignoreAdminTraffic: true, socials: {} };
@@ -34,6 +35,103 @@ let activeModEdition = "Bedrock", modSearchByEdition = { Bedrock: "", Java: "" }
 
 function isOwnerUser(u) { return Boolean(u && OWNER_EMAILS.includes((u.email || "").toLowerCase())); }
 function todayUTC() { return new Date().toISOString().slice(0, 10); }
+
+// ==========================================
+// MODAL CLOSE + UNSAVED INPUT CONFIRMATION GUARD
+// ==========================================
+const modalInitialSnapshots = new Map();
+let pendingCloseModalId = null;
+
+function getModalSnapshot(modalEl) {
+  const fields = modalEl.querySelectorAll("form input, form textarea, form select");
+  return Array.from(fields).map((el, idx) => {
+    const key = el.id || el.name || `field_${idx}`;
+    if (el.type === "file") return `${key}:files=${el.files ? el.files.length : 0}`;
+    if (el.type === "checkbox" || el.type === "radio") return `${key}:checked=${el.checked}`;
+    return `${key}:val=${el.value}`;
+  }).join("|");
+}
+
+function captureModalSnapshot(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  modalInitialSnapshots.set(id, getModalSnapshot(el));
+}
+
+function isModalFormDirty(id) {
+  const el = document.getElementById(id);
+  if (!el) return false;
+  const forms = el.querySelectorAll("form");
+  if (!forms.length) return false;
+
+  const initial = modalInitialSnapshots.get(id) ?? "";
+  const current = getModalSnapshot(el);
+  if (current !== initial) return true;
+
+  for (const f of el.querySelectorAll("form input, form textarea")) {
+    if (f.type === "file" && f.files?.length > 0) return true;
+    if (f.type !== "hidden" && f.type !== "file" && f.value.length > 0 && initial === "") return true;
+  }
+  return false;
+}
+
+function forceCloseModal(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.remove("open");
+  modalInitialSnapshots.delete(id);
+  el.querySelectorAll("form").forEach((f) => f.reset());
+  if (id === "authModal") pendingAction = null;
+  if (id === "uploadModal") {
+    currentFileDataUrl = "";
+    const fn = document.getElementById("uploadFileName");
+    const img = document.getElementById("uploadPreviewImg");
+    const ph = document.getElementById("previewPlaceholder");
+    if (fn) fn.textContent = "No image chosen";
+    if (img) img.style.display = "none";
+    if (ph) ph.style.display = "block";
+  }
+}
+
+function requestCloseModal(id) {
+  if (id === "discardConfirmModal") {
+    document.getElementById("discardConfirmModal")?.classList.remove("open");
+    pendingCloseModalId = null;
+    return;
+  }
+  if (isModalFormDirty(id)) {
+    pendingCloseModalId = id;
+    document.getElementById("discardConfirmModal").classList.add("open");
+    lucide.createIcons();
+    return;
+  }
+  forceCloseModal(id);
+}
+
+function openModal(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.add("open");
+  captureModalSnapshot(id);
+  lucide.createIcons();
+}
+
+function closeModal(id) {
+  forceCloseModal(id);
+}
+
+document.querySelectorAll("[data-close-modal]").forEach((b) => {
+  b.addEventListener("click", () => requestCloseModal(b.dataset.closeModal));
+});
+
+document.getElementById("discardKeepEditingBtn")?.addEventListener("click", () => requestCloseModal("discardConfirmModal"));
+document.getElementById("discardKeepEditingX")?.addEventListener("click", () => requestCloseModal("discardConfirmModal"));
+document.getElementById("discardConfirmCloseBtn")?.addEventListener("click", () => {
+  const target = pendingCloseModalId;
+  document.getElementById("discardConfirmModal")?.classList.remove("open");
+  pendingCloseModalId = null;
+  if (target) forceCloseModal(target);
+});
 
 // ==========================================
 // PRIVACY-SAFE COUNTRY/STATE TRACKING (NO IP)
@@ -240,9 +338,6 @@ document.getElementById("slNewsletterForm").addEventListener("submit", async (e)
 // ==========================================
 const toastEl = document.getElementById("toast"); let toastTimer;
 function showToast(m) { toastEl.textContent = m; toastEl.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove("show"), 3000); }
-function openModal(id) { document.getElementById(id).classList.add("open"); }
-function closeModal(id) { document.getElementById(id).classList.remove("open"); }
-document.querySelectorAll("[data-close-modal]").forEach((b) => b.addEventListener("click", () => closeModal(b.dataset.closeModal)));
 function showBoxMsg(el, t, type) { el.textContent = t; el.className = `status-msg ${type}`; el.classList.remove("hidden"); }
 function makeId() { return crypto.randomUUID ? crypto.randomUUID() : `id-${Date.now()}`; }
 
@@ -250,8 +345,18 @@ document.getElementById("hangoutRefresh").addEventListener("click", () => window
 document.getElementById("menuToggleBtn").addEventListener("click", (e) => { e.stopPropagation(); document.body.classList.toggle("sidebar-open"); });
 document.getElementById("sidebarBackdrop").addEventListener("click", () => document.body.classList.remove("sidebar-open"));
 document.addEventListener("keydown", (e) => {
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "b") { e.preventDefault(); document.body.classList.toggle("sidebar-open"); }
-  else if (e.key === "Escape") document.querySelectorAll(".modal-backdrop.open").forEach((m) => m.classList.remove("open"));
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "b") {
+    e.preventDefault();
+    document.body.classList.toggle("sidebar-open");
+  } else if (e.key === "Escape") {
+    if (document.getElementById("discardConfirmModal")?.classList.contains("open")) {
+      return requestCloseModal("discardConfirmModal");
+    }
+    const openModals = Array.from(document.querySelectorAll(".modal-backdrop.open"));
+    if (openModals.length) {
+      requestCloseModal(openModals[openModals.length - 1].id);
+    }
+  }
 });
 
 function switchSection(sec) {
@@ -339,7 +444,9 @@ document.getElementById("modCommentForm").addEventListener("submit", async (e) =
   const inp = document.getElementById("modCommentInput"), text = inp.value.trim();
   if (!text || !activeModModalItem) return;
   await updateDoc(doc(db, "mods", activeModModalItem.id), { comments: [...(activeModModalItem.comments || []), { author: currentUser.displayName || currentUser.username, isOwner: isOwnerUser(currentUser), text, createdAt: new Date().toISOString() }] });
-  inp.value = ""; showToast("Comment posted!");
+  inp.value = "";
+  captureModalSnapshot("modDetailModal");
+  showToast("Comment posted!");
 });
 
 // ==========================================
@@ -355,7 +462,6 @@ function renderPngs() {
   const list = liveUploads.filter((m) => {
     if (m.type !== "PNG") return false;
     if (!t) return true;
-    // Search matches visible title OR hidden hashtags!
     return (m.title || "").toLowerCase().includes(t) || (m.hashtags || "").toLowerCase().includes(t);
   });
   if (!list.length) return (g.innerHTML = `<div class="empty-card">No Minecraft PNGs found.</div>`);
@@ -449,7 +555,9 @@ document.getElementById("postCommentForm").addEventListener("submit", async (e) 
   const inp = document.getElementById("postCommentInput"), text = inp.value.trim();
   if (!text || !activeCommentPost) return;
   await updateDoc(doc(db, "uploads", activeCommentPost.id), { comments: [...(activeCommentPost.comments || []), { author: currentUser.displayName || currentUser.username, isOwner: isOwnerUser(currentUser), text, createdAt: new Date().toISOString() }] });
-  inp.value = ""; showToast("Comment posted!");
+  inp.value = "";
+  captureModalSnapshot("postCommentsModal");
+  showToast("Comment posted!");
 });
 
 async function toggleLike(item) {
@@ -462,7 +570,7 @@ async function toggleLike(item) {
 }
 
 // ==========================================
-// BUILD ITEM CARD (3-DOTS MENU ON TOP-LEFT FOR OWN POSTS)
+// BUILD ITEM CARD
 // ==========================================
 function buildItemCard(item) {
   const saved = isItemInAnyCollection(item.id);
@@ -475,7 +583,6 @@ function buildItemCard(item) {
   const icon = isMod ? "blocks" : isProd ? "shopping-bag" : isComm ? "camera" : "image";
   const thumb = item.thumb ? `<img src="${item.thumb}" alt="${item.title}"/>` : `<div class="thumb-placeholder"><i data-lucide="${icon}"></i></div>`;
 
-  // Top-left 3 dots ONLY on user's own Community Post
   const topLeftControls = isMyPost
     ? `<div class="post-dots-wrap">
          <button type="button" class="post-dots-btn" title="Post options"><i data-lucide="more-vertical"></i></button>
@@ -562,11 +669,19 @@ function renderPolls() {
   });
 }
 
-const authModal = document.getElementById("authModal"), authMainView = document.getElementById("authMainView"), forgotView = document.getElementById("forgotView"), statusMsg = document.getElementById("statusMsg");
+const authMainView = document.getElementById("authMainView"), forgotView = document.getElementById("forgotView"), statusMsg = document.getElementById("statusMsg");
 let authMode = "signin";
-function openAuthModal(r = "", cb = null) { pendingAction = cb; authMainView.classList.remove("hidden"); forgotView.classList.add("hidden"); document.getElementById("comingSoonBox").classList.add("hidden"); statusMsg.classList.add("hidden"); setAuthMode("signin"); if (r) document.getElementById("authSubtext").textContent = r; authModal.classList.add("open"); }
-function closeAuthModal() { authModal.classList.remove("open"); pendingAction = null; }
-document.getElementById("closeAuthModal").addEventListener("click", closeAuthModal);
+function openAuthModal(r = "", cb = null) {
+  pendingAction = cb;
+  authMainView.classList.remove("hidden");
+  forgotView.classList.add("hidden");
+  document.getElementById("comingSoonBox").classList.add("hidden");
+  statusMsg.classList.add("hidden");
+  setAuthMode("signin");
+  if (r) document.getElementById("authSubtext").textContent = r;
+  openModal("authModal");
+}
+function closeAuthModal() { forceCloseModal("authModal"); }
 document.querySelectorAll(".social-btn").forEach((b) => b.addEventListener("click", () => { document.getElementById("comingSoonText").textContent = `${b.dataset.provider} Sign-In coming soon!`; document.getElementById("comingSoonBox").classList.remove("hidden"); }));
 document.getElementById("togglePassBtn").addEventListener("click", () => { const p = document.getElementById("passwordInput"); p.type = p.type === "password" ? "text" : "password"; });
 function setAuthMode(m) { authMode = m; statusMsg.classList.add("hidden"); document.querySelectorAll(".mode-tab").forEach((t) => t.classList.toggle("active", t.dataset.mode === m)); document.getElementById("usernameGroup").classList.toggle("hidden", m !== "signup"); document.getElementById("signupUsername").required = m === "signup"; document.getElementById("submitBtnText").textContent = m === "signup" ? "Create Account" : "Sign In"; }
@@ -682,7 +797,7 @@ function renderSavePickerList() {
     list.appendChild(b);
   });
 }
-document.getElementById("quickCreateColForm").addEventListener("submit", async (e) => { e.preventDefault(); const i = document.getElementById("quickColName"); currentUser.collections = currentUser.collections || []; currentUser.collections.unshift({ id: makeId(), name: i.value.trim(), items: [] }); await saveCols(); i.value = ""; renderSavePickerList(); refreshAllUI(); });
+document.getElementById("quickCreateColForm").addEventListener("submit", async (e) => { e.preventDefault(); const i = document.getElementById("quickColName"); currentUser.collections = currentUser.collections || []; currentUser.collections.unshift({ id: makeId(), name: i.value.trim(), items: [] }); await saveCols(); i.value = ""; captureModalSnapshot("savePickerModal"); renderSavePickerList(); refreshAllUI(); });
 document.getElementById("openCreateColBtn").addEventListener("click", () => { if (!currentUser) return openAuthModal(); editingCollectionId = null; document.getElementById("collectionModalName").value = ""; openModal("collectionModal"); });
 document.getElementById("collectionModalForm").addEventListener("submit", async (e) => { e.preventDefault(); const name = document.getElementById("collectionModalName").value.trim(); if (editingCollectionId) { const c = currentUser.collections.find((x) => x.id === editingCollectionId); if (c) c.name = name; } else { currentUser.collections = currentUser.collections || []; currentUser.collections.unshift({ id: makeId(), name, items: [] }); } await saveCols(); closeModal("collectionModal"); refreshAllUI(); });
 function renderCollectionsInto(container) {
@@ -699,7 +814,6 @@ function renderCollectionsInto(container) {
 }
 function renderCollectionsPage() { renderCollectionsInto(document.getElementById("collectionsContainer")); }
 
-let currentFileDataUrl = "";
 document.getElementById("uploadFile").addEventListener("change", (e) => {
   const f = e.target.files[0]; if (!f) return;
   if (!f.type.startsWith("image/") || f.size > 700 * 1024) { e.target.value = ""; return showToast("Only images under 700KB allowed."); }
