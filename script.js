@@ -64,6 +64,18 @@ const VALID_SECTIONS = [
   "settings"
 ];
 
+const DEFAULT_TAB_LABELS = {
+  home: "Home",
+  sociallinks: "Social Links",
+  mods: "Mods",
+  pngs: "Minecraft PNGs",
+  products: "Products",
+  polls: "Polls",
+  community: "Community Post",
+  collections: "Collections",
+  settings: "Settings"
+};
+
 const SL_FONT_MAP = {
   "Plus Jakarta Sans": '"Plus Jakarta Sans", sans-serif',
   "Inter": '"Inter", sans-serif',
@@ -96,6 +108,8 @@ lucide.createIcons();
 let currentUser = null;
 let authResolved = false;
 let pendingAction = null;
+let extraAdminEmails = [];
+let maxUploadKb = 700;
 
 // Live Firestore collections
 let liveMods = [];
@@ -157,7 +171,7 @@ function escapeHtml(value) {
     "<": "<",
     ">": ">",
     '"': "",
-    "": ""
+    "'": ""
   }[ch]));
 }
 
@@ -187,7 +201,9 @@ function sanitizeGeoKey(val) {
 }
 
 function isOwnerUser(user) {
-  return Boolean(user && OWNER_EMAILS.includes((user.email || "").toLowerCase()));
+  if (!user || !user.email) return false;
+  const email = user.email.toLowerCase();
+  return OWNER_EMAILS.includes(email) || extraAdminEmails.includes(email);
 }
 
 function todayUTC() {
@@ -195,20 +211,61 @@ function todayUTC() {
 }
 
 function makeId() {
-  return crypto.randomUUID ? crypto.randomUUID() : `id-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+  return crypto.randomUUID
+    ? crypto.randomUUID()
+    : `id-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+}
+
+function formatSizeLimit(kb) {
+  const num = Number(kb) || 700;
+  if (num >= 1024) {
+    const mb = num / 1024;
+    return `${Number.isInteger(mb) ? mb : mb.toFixed(1)}MB`;
+  }
+  return `${num}KB`;
 }
 
 function parsePriceNumber(raw) {
-  const num = parseFloat(String(raw || "").replace(/[^0-9.]/g, ""));
+  const num = parseFloat(String(raw ?? "").replace(/[^0-9.]/g, ""));
   return Number.isFinite(num) && num > 0 ? num : null;
 }
 
 function formatPriceText(raw) {
-  const clean = String(raw || "").trim();
+  const clean = String(raw ?? "").trim();
   if (!clean) return "";
   if (/^[₹$€£]/.test(clean)) return clean;
   if (/^\d/.test(clean)) return `₹${clean}`;
   return clean;
+}
+
+function formatDiscountBadge(rawDiscount, origRaw, nowRaw) {
+  const manual = String(rawDiscount ?? "").trim();
+  if (manual) {
+    const compact = manual.replace(/\s+/g, "");
+    if (/^-\d+(\.\d+)?%$/.test(compact)) return compact;
+    if (/^\d+(\.\d+)?%$/.test(compact)) return `-${compact}`;
+    if (/^-\d+(\.\d+)?$/.test(compact)) return `${compact}%`;
+    if (/^\d+(\.\d+)?$/.test(compact)) return `-${compact}%`;
+    return manual;
+  }
+  const nOrig = parsePriceNumber(origRaw);
+  const nNow = parsePriceNumber(nowRaw);
+  if (nOrig && nNow && nOrig > nNow) {
+    const pct = Math.round(((nOrig - nNow) / nOrig) * 100);
+    if (pct > 0) return `-${pct}%`;
+  }
+  return "";
+}
+
+function matchesHiddenSearch(term, fields) {
+  const clean = String(term || "").trim().toLowerCase();
+  if (!clean) return true;
+  const haystack = fields.map((f) => String(f || "")).join(" ").toLowerCase();
+  return clean
+    .split(/\s+/)
+    .map((w) => w.replace(/^#/, ""))
+    .filter(Boolean)
+    .every((word) => haystack.includes(word));
 }
 
 function refreshIcons() {
@@ -283,25 +340,23 @@ function closeModal(id, force = false) {
     if (!ok) return;
   }
   modal.classList.remove("open");
-  formDirtySnapshots.delete(id);
+  formDirtySnapshots.delete(modalIdFallback(id));
+}
+
+function modalIdFallback(id) {
+  return id;
 }
 
 document.querySelectorAll("[data-close-modal]").forEach((btn) => {
   btn.addEventListener("click", () => closeModal(btn.dataset.closeModal));
 });
 
-// Close non-dirty modals when clicking backdrop
 document.querySelectorAll(".modal-backdrop").forEach((backdrop) => {
   backdrop.addEventListener("click", (e) => {
-    if (e.target === backdrop) {
-      if (backdrop.id === "cropModal") {
-        cancelCropper();
-      } else if (backdrop.id === "authModal") {
-        closeAuthModal();
-      } else {
-        closeModal(backdrop.id);
-      }
-    }
+    if (e.target !== backdrop) return;
+    if (backdrop.id === "cropModal") cancelCropper();
+    else if (backdrop.id === "authModal") closeAuthModal();
+    else closeModal(backdrop.id);
   });
 });
 
@@ -354,7 +409,7 @@ async function trackSocialEvent(type, linkId = null) {
       [`countries.${geo.country}.${field}`]: increment(1),
       [`states.${geo.country} - ${geo.state}.${field}`]: increment(1)
     }, { merge: true });
-  } catch { /* Firestore rules might restrict non-admin writes */ }
+  } catch { /* Firestore rules might restrict writes */ }
 }
 
 async function trackSiteMetric(metric, itemId = null) {
@@ -362,7 +417,6 @@ async function trackSiteMetric(metric, itemId = null) {
   const geo = await getGeoLocationSafe();
   const day = todayUTC();
 
-  // Mirror downloads/clicks safely into dashboard analytics docs
   try {
     const dailyPayload = {
       date: day,
@@ -379,10 +433,9 @@ async function trackSiteMetric(metric, itemId = null) {
     if (metric === "productClicks" && itemId) {
       await updateDoc(doc(db, "products", itemId), { clicks: increment(1) });
     }
-  } catch { /* Silent until updated Firestore rules are published */ }
+  } catch { /* Silent fallback until rules are updated */ }
 }
 
-// Track one anonymous site visit per browser session
 function maybeTrackInitialVisit() {
   if (sessionStorage.getItem("mh_visit_logged")) return;
   sessionStorage.setItem("mh_visit_logged", "1");
@@ -390,7 +443,7 @@ function maybeTrackInitialVisit() {
 }
 
 /* ==========================================================================
-   6. LIVE ADMIN CUSTOMIZE SYNC (TAB TITLE, FAVICON, BG PHOTO, COLORS)
+   6. LIVE ADMIN CUSTOMIZE SYNC (TAB TITLE, ICON, LABELS, UPLOAD SIZE, COLORS)
    ========================================================================== */
 function darkenHex(hex, percent = 14) {
   const clean = String(hex || "").replace("#", "");
@@ -423,6 +476,26 @@ function applySiteCustomize(cfg = {}) {
     fav.href = isSafeImgSrc(favUrl) ? favUrl : "images.jpeg";
   }
 
+  // Customizable sidebar tab names & page headings
+  const customNames = cfg.tabNames && typeof cfg.tabNames === "object" ? cfg.tabNames : {};
+  Object.keys(DEFAULT_TAB_LABELS).forEach((key) => {
+    const labelText = String(customNames[key] || "").trim() || DEFAULT_TAB_LABELS[key];
+    document.querySelectorAll(`[data-nav-label="${key}"]`).forEach((el) => {
+      el.textContent = labelText;
+    });
+    document.querySelectorAll(`[data-page-heading="${key}"]`).forEach((el) => {
+      el.textContent = labelText;
+    });
+  });
+
+  // Dynamic max upload size configured by Admin (clamped safely for Firestore DataURL storage)
+  const configuredKb = Number(cfg.maxUploadKb || 700);
+  maxUploadKb = Number.isFinite(configuredKb) && configuredKb >= 100
+    ? Math.min(Math.round(configuredKb), 950)
+    : 700;
+  const maxLabelEl = document.getElementById("uploadMaxSizeLabel");
+  if (maxLabelEl) maxLabelEl.textContent = formatSizeLimit(maxUploadKb);
+
   // Custom theme background photo
   const bgLayer = document.getElementById("customBgLayer");
   const bgOverlay = document.getElementById("customBgOverlay");
@@ -441,18 +514,17 @@ function applySiteCustomize(cfg = {}) {
     }
   }
 
-  // Custom colours (set only if provided; else revert to default stylesheet vars)
+  // Custom colors
   const applyVar = (varName, val) => {
-    if (val && /^#[0-9a-f]{6}$/i.test(val.trim())) {
-      root.style.setProperty(varName, val.trim());
+    if (val && /^#[0-9a-f]{6}$/i.test(String(val).trim())) {
+      root.style.setProperty(varName, String(val).trim());
       return true;
     }
     root.style.removeProperty(varName);
     return false;
   };
 
-  const hasAccent = applyVar("--accent", cfg.accentColor);
-  if (hasAccent) {
+  if (applyVar("--accent", cfg.accentColor)) {
     root.style.setProperty("--accent-hover", darkenHex(cfg.accentColor, 14));
     root.style.setProperty("--accent-soft", hexToRgba(cfg.accentColor, 0.14));
   } else {
@@ -505,10 +577,16 @@ onSnapshot(doc(db, "site_config", "customize"), (snap) => {
   applySiteCustomize(snap.exists() ? snap.data() : {});
 });
 
-onSnapshot(doc(db, "site_config", "social_profile"), (snap) => {
-  if (snap.exists()) {
-    socialProfile = { ...socialProfile, ...snap.data() };
+onSnapshot(doc(db, "site_config", "admin_access"), (snap) => {
+  if (snap.exists() && Array.isArray(snap.data().emails)) {
+    extraAdminEmails = snap.data().emails.map((e) => String(e || "").trim().toLowerCase()).filter(Boolean);
+  } else {
+    extraAdminEmails = [];
   }
+});
+
+onSnapshot(doc(db, "site_config", "social_profile"), (snap) => {
+  if (snap.exists()) socialProfile = { ...socialProfile, ...snap.data() };
   renderPublicSocialLinks();
   refreshIcons();
 });
@@ -568,8 +646,15 @@ onSnapshot(query(collection(db, "polls"), orderBy("createdAt", "desc")), (snap) 
 });
 
 /* ==========================================================================
-   8. NAVIGATION, REFRESH PERSISTENCE, SWIPE SIDEBAR & SCROLL-TO-TOP
+   8. NAVIGATION, SIDEBAR PERSISTENCE, SWIPE GESTURE & SCROLL-TO-TOP
    ========================================================================== */
+function setSidebarOpen(isOpen, persist = true) {
+  document.body.classList.toggle("sidebar-open", isOpen);
+  if (persist) {
+    localStorage.setItem("mh_sidebar_open", isOpen ? "1" : "0");
+  }
+}
+
 function getInitialSection() {
   const hash = window.location.hash.replace("#", "").trim().toLowerCase();
   if (VALID_SECTIONS.includes(hash)) return hash;
@@ -589,7 +674,6 @@ function switchSection(section, options = {}) {
     sec.classList.toggle("active", sec.id === `section-${target}`);
   });
 
-  // Save section so page refresh returns here (no jump back to Home!)
   if (options.persist !== false) {
     localStorage.setItem("mh_active_section", target);
     if (window.location.hash !== `#${target}`) {
@@ -599,10 +683,11 @@ function switchSection(section, options = {}) {
 
   if (target === "collections") renderCollectionsPage();
   if (target === "profile") renderProfilePage();
-  if (target === "sociallinks" && !options.silent) trackSocialEvent("view");
+  if (target === "sociallinks" && !options.silent && !options.isInit) trackSocialEvent("view");
 
-  if (window.innerWidth <= 860) {
-    document.body.classList.remove("sidebar-open");
+  // Only auto-close drawer on mobile navigation click, NEVER on refresh restore
+  if (!options.isInit && window.innerWidth <= 860) {
+    setSidebarOpen(false);
   }
   if (!options.keepScroll) {
     window.scrollTo({ top: 0, behavior: "auto" });
@@ -621,8 +706,9 @@ window.addEventListener("hashchange", () => {
   }
 });
 
-// Restore previous section immediately on load
-switchSection(getInitialSection(), { persist: true, keepScroll: true });
+// Restore saved section & sidebar state on load
+setSidebarOpen(localStorage.getItem("mh_sidebar_open") === "1", false);
+switchSection(getInitialSection(), { persist: true, keepScroll: true, isInit: true });
 
 // Topbar brand refresh
 document.getElementById("hangoutRefresh")?.addEventListener("click", () => window.location.reload());
@@ -630,11 +716,9 @@ document.getElementById("hangoutRefresh")?.addEventListener("click", () => windo
 // Sidebar toggle button & backdrop
 document.getElementById("menuToggleBtn")?.addEventListener("click", (e) => {
   e.stopPropagation();
-  document.body.classList.toggle("sidebar-open");
+  setSidebarOpen(!document.body.classList.contains("sidebar-open"));
 });
-document.getElementById("sidebarBackdrop")?.addEventListener("click", () => {
-  document.body.classList.remove("sidebar-open");
-});
+document.getElementById("sidebarBackdrop")?.addEventListener("click", () => setSidebarOpen(false));
 
 // Mobile Swipe-to-Open / Close Sidebar (ChatGPT style)
 (function setupSwipeSidebar() {
@@ -646,16 +730,12 @@ document.getElementById("sidebarBackdrop")?.addEventListener("click", () => {
   document.addEventListener("touchstart", (e) => {
     if (window.innerWidth > 860 || e.touches.length !== 1) return;
     if (document.querySelector(".modal-backdrop.open")) return;
-
-    const target = e.target;
-    if (target.closest("input, textarea, select, .crop-stage, .settings-nav, .edition-tabs, .mods-controls-bar")) {
+    if (e.target.closest("input, textarea, select, .crop-stage, .settings-nav, .edition-tabs, .mods-controls-bar")) {
       return;
     }
 
     const touch = e.touches[0];
     openedAtStart = document.body.classList.contains("sidebar-open");
-
-    // When closed: allow swipe starting from left edge zone (15px-110px avoids Android system back gesture on ultra-edge)
     if (!openedAtStart && touch.clientX > 110) return;
 
     startX = touch.clientX;
@@ -673,15 +753,10 @@ document.getElementById("sidebarBackdrop")?.addEventListener("click", () => {
     const touch = e.changedTouches[0];
     const dx = touch.clientX - startX;
     const dy = touch.clientY - startY;
-
-    // Require clear horizontal intent
     if (Math.abs(dx) < 58 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
 
-    if (!openedAtStart && dx > 0) {
-      document.body.classList.add("sidebar-open");
-    } else if (openedAtStart && dx < 0) {
-      document.body.classList.remove("sidebar-open");
-    }
+    if (!openedAtStart && dx > 0) setSidebarOpen(true);
+    else if (openedAtStart && dx < 0) setSidebarOpen(false);
   }, { passive: true });
 })();
 
@@ -689,7 +764,7 @@ document.getElementById("sidebarBackdrop")?.addEventListener("click", () => {
 document.addEventListener("keydown", (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "b") {
     e.preventDefault();
-    document.body.classList.toggle("sidebar-open");
+    setSidebarOpen(!document.body.classList.contains("sidebar-open"));
   } else if (e.key === "Escape") {
     const openModals = Array.from(document.querySelectorAll(".modal-backdrop.open"));
     if (openModals.length) {
@@ -718,7 +793,7 @@ document.addEventListener("click", () => {
   document.querySelectorAll(".post-dots-wrap.open").forEach((p) => p.classList.remove("open"));
 });
 
-// Fast, smooth eased Scroll-to-Top Arrow (no instant jump, works in WebViews)
+// Smooth fast Scroll-to-Top Arrow
 const scrollTopBtn = document.getElementById("scrollTopBtn");
 let scrollAnimFrame = null;
 
@@ -738,15 +813,11 @@ scrollTopBtn?.addEventListener("click", (e) => {
   const startTime = performance.now();
 
   function step(now) {
-    const elapsed = now - startTime;
-    const t = Math.min(1, elapsed / duration);
-    const eased = 1 - Math.pow(1 - t, 3); // easeOutCubic
+    const t = Math.min(1, (now - startTime) / duration);
+    const eased = 1 - Math.pow(1 - t, 3);
     window.scrollTo(0, Math.round(startY * (1 - eased)));
-    if (t < 1) {
-      scrollAnimFrame = requestAnimationFrame(step);
-    } else {
-      scrollAnimFrame = null;
-    }
+    if (t < 1) scrollAnimFrame = requestAnimationFrame(step);
+    else scrollAnimFrame = null;
   }
   scrollAnimFrame = requestAnimationFrame(step);
 });
@@ -766,11 +837,9 @@ function renderPublicSocialLinks() {
   const card = document.getElementById("slProfileCard");
   if (!wrap || !card) return;
 
-  // Apply custom font family
   const fontName = socialProfile.fontFamily || socialProfile.font || "Plus Jakarta Sans";
   wrap.style.setProperty("--sl-font", SL_FONT_MAP[fontName] || SL_FONT_MAP["Plus Jakarta Sans"]);
 
-  // Apply profile alignment (left / center / right)
   const pAlign = ["left", "center", "right"].includes(socialProfile.profileAlign)
     ? socialProfile.profileAlign
     : "center";
@@ -781,7 +850,7 @@ function renderPublicSocialLinks() {
   const avEl = document.getElementById("slProfileAvatar");
   if (avEl) {
     avEl.innerHTML = isSafeImgSrc(socialProfile.avatar)
-      ? `<img src="${socialProfile.avatar}" alt="${escapeHtml(name)}" />`
+      ? `<img src="${escapeHtml(socialProfile.avatar)}" alt="${escapeHtml(name)}" />`
       : `<span>${escapeHtml(name.charAt(0).toUpperCase())}</span>`;
   }
 
@@ -790,7 +859,6 @@ function renderPublicSocialLinks() {
   document.getElementById("slVerifiedBadge")?.classList.toggle("hidden", socialProfile.showVerified === false);
   document.getElementById("slNewsletterCard")?.classList.toggle("hidden", socialProfile.newsletterEnabled === false);
 
-  // Social icons row
   const row = document.getElementById("slSocialIconsRow");
   if (row) {
     const s = socialProfile.socials || {};
@@ -814,7 +882,6 @@ function renderPublicSocialLinks() {
       .join("");
   }
 
-  // Link cards
   const container = document.getElementById("slLinksContainer");
   if (!container) return;
   container.innerHTML = "";
@@ -867,10 +934,8 @@ function renderPublicSocialLinks() {
   });
 }
 
-// Privacy Policy modal
 document.getElementById("openPrivacyModalBtn")?.addEventListener("click", () => openModal("privacyModal"));
 
-// Newsletter subscribe form
 document.getElementById("slNewsletterForm")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   const input = document.getElementById("slNewsletterEmail");
@@ -905,7 +970,7 @@ document.getElementById("slNewsletterForm")?.addEventListener("submit", async (e
 });
 
 /* ==========================================================================
-   10. MODS SECTION (SORT FIRST + BEDROCK & JAVA TABS)
+   10. MODS SECTION (SORT FIRST + BEDROCK/JAVA + HIDDEN HASHTAG SEARCH)
    ========================================================================== */
 const modsSearchInput = document.getElementById("modsSearchInput");
 const modsSearchClear = document.getElementById("modsSearchClear");
@@ -950,24 +1015,19 @@ function renderMods() {
   if (!grid) return;
   grid.innerHTML = "";
 
-  const term = (modSearchByEdition[activeModEdition] || "").trim().toLowerCase();
+  const term = modSearchByEdition[activeModEdition] || "";
   const list = liveMods.filter((m) => {
     if ((m.edition || "Java") !== activeModEdition) return false;
-    if (!term) return true;
-    return (
-      (m.title || "").toLowerCase().includes(term) ||
-      (m.subtitle || "").toLowerCase().includes(term) ||
-      (m.hashtags || "").toLowerCase().includes(term)
-    );
+    return matchesHiddenSearch(term, [m.title, m.subtitle, m.hashtags, m.version]);
   });
 
   const sortBy = modsSortSelect?.value || "newest";
   if (sortBy === "views") {
-    list.sort((a, b) => (b.views || 0) - (a.views || 0));
+    list.sort((a, b) => Number(b.views || 0) - Number(a.views || 0));
   } else if (sortBy === "likes") {
     list.sort((a, b) => (b.likes?.length || 0) - (a.likes?.length || 0));
   } else if (sortBy === "az") {
-    list.sort((a, b) => (a.title || "").localeCompare(b.title || ""));
+    list.sort((a, b) => String(a.title || "").localeCompare(String(b.title || "")));
   } else {
     list.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
   }
@@ -1048,7 +1108,7 @@ document.getElementById("modCommentForm")?.addEventListener("submit", async (e) 
 });
 
 /* ==========================================================================
-   11. MINECRAFT PNGS SECTION (HIDDEN HASHTAGS SEARCH)
+   11. MINECRAFT PNGS SECTION (HIDDEN HASHTAG SEARCH)
    ========================================================================== */
 const pngSearchInput = document.getElementById("pngSearchInput");
 const pngSearchClear = document.getElementById("pngSearchClear");
@@ -1071,12 +1131,10 @@ function renderPngs() {
   if (!grid) return;
   grid.innerHTML = "";
 
-  const term = (pngSearchInput?.value || "").trim().toLowerCase().replace(/^#/, "");
+  const term = pngSearchInput?.value || "";
   const list = liveUploads.filter((item) => {
     if (item.type !== "PNG") return false;
-    if (!term) return true;
-    const haystack = `${item.title || ""} ${item.hashtags || ""}`.toLowerCase();
-    return term.split(/\s+/).every((word) => haystack.includes(word.replace(/^#/, "")));
+    return matchesHiddenSearch(term, [item.title, item.hashtags]);
   });
 
   if (!list.length) {
@@ -1125,7 +1183,7 @@ document.getElementById("pngDownloadBtn")?.addEventListener("click", async () =>
 });
 
 /* ==========================================================================
-   12. PRODUCTS SECTION (COMPACT CARDS + DETAIL MODAL + MY CART)
+   12. PRODUCTS SECTION (CUT ₹ + ACTUAL ₹ + -XX% DETAIL MODAL + CART)
    ========================================================================== */
 const prodSearchInput = document.getElementById("productsSearchInput");
 const prodSearchClear = document.getElementById("productsSearchClear");
@@ -1148,10 +1206,9 @@ function renderProducts() {
   if (!grid) return;
   grid.innerHTML = "";
 
-  const term = (prodSearchInput?.value || "").trim().toLowerCase();
+  const term = prodSearchInput?.value || "";
   const list = liveProducts.filter((p) => {
-    if (!term) return true;
-    return `${p.title || ""} ${p.description || ""} ${p.price || ""}`.toLowerCase().includes(term);
+    return matchesHiddenSearch(term, [p.title, p.description, p.subtitle, p.price, p.hashtags]);
   });
 
   if (!list.length) {
@@ -1173,6 +1230,7 @@ function buildProductCard(prod, options = {}) {
     ? `<img src="${escapeHtml(prod.thumb)}" alt="${escapeHtml(prod.title)}" loading="lazy" />`
     : `<div class="thumb-placeholder"><i data-lucide="shopping-bag"></i></div>`;
 
+  // Compact card shows ONLY cut price + actual price (3 items appear in detail modal)
   card.innerHTML = `
     <button type="button" class="card-save-top ${saved ? "saved" : ""}" title="Save"><i data-lucide="${saved ? "bookmark-check" : "bookmark"}"></i></button>
     <div class="item-thumb product-thumb">${thumb}</div>
@@ -1229,6 +1287,7 @@ function renderProductDetailModal(prod) {
   const nowEl = document.getElementById("pdPrice");
   const discEl = document.getElementById("pdDiscount");
 
+  // 1. Cut Price (with ₹)
   if (rawOrig) {
     origEl.textContent = formatPriceText(rawOrig);
     origEl.classList.remove("hidden");
@@ -1236,13 +1295,13 @@ function renderProductDetailModal(prod) {
     origEl.classList.add("hidden");
   }
 
+  // 2. Actual Price (with ₹)
   nowEl.textContent = formatPriceText(rawNow) || "Check price";
 
-  const nOrig = parsePriceNumber(rawOrig);
-  const nNow = parsePriceNumber(rawNow);
-  if (nOrig && nNow && nOrig > nNow) {
-    const pct = Math.round(((nOrig - nNow) / nOrig) * 100);
-    discEl.textContent = `${pct}% OFF`;
+  // 3. Discount Percentage (-65% style — manual from Admin or auto-calculated)
+  const discBadgeText = formatDiscountBadge(prod.discountPercent || prod.discount || "", rawOrig, rawNow);
+  if (discBadgeText) {
+    discEl.textContent = discBadgeText;
     discEl.classList.remove("hidden");
   } else {
     discEl.classList.add("hidden");
@@ -1284,6 +1343,7 @@ async function toggleCartItem(prod) {
       thumb: prod.thumb || "",
       price: prod.price || "",
       originalPrice: prod.originalPrice || prod.cutPrice || "",
+      discountPercent: prod.discountPercent || prod.discount || "",
       description: prod.description || prod.subtitle || "",
       url: prod.url || ""
     });
@@ -1307,7 +1367,7 @@ document.getElementById("pdBuyNowBtn")?.addEventListener("click", () => {
 });
 
 /* ==========================================================================
-   13. COMMUNITY POSTS (DETAIL MODAL + 3-DOTS EDIT/DELETE)
+   13. COMMUNITY POSTS (HIDDEN HASHTAG SEARCH + DETAIL MODAL + 3-DOTS MENU)
    ========================================================================== */
 const commSearch = document.getElementById("communitySearchInput");
 const commClear = document.getElementById("communitySearchClear");
@@ -1330,11 +1390,10 @@ function renderCommunityPosts() {
   if (!grid) return;
   grid.innerHTML = "";
 
-  const term = (commSearch?.value || "").trim().toLowerCase();
+  const term = commSearch?.value || "";
   const list = liveUploads.filter((u) => {
     if (u.type !== "Community") return false;
-    if (!term) return true;
-    return `${u.title || ""} ${u.description || ""} ${u.hashtags || ""} ${u.author || ""}`.toLowerCase().includes(term);
+    return matchesHiddenSearch(term, [u.title, u.description, u.hashtags, u.author]);
   });
 
   if (!list.length) {
@@ -1367,14 +1426,9 @@ function renderPostDetailModal(post) {
   descEl.textContent = post.description || "";
   descEl.classList.toggle("hidden", !post.description);
 
-  const tagsEl = document.getElementById("postDetailTags");
-  tagsEl.textContent = post.hashtags || "";
-  tagsEl.classList.toggle("hidden", !post.hashtags);
-
   const likes = post.likes || [];
   const liked = Boolean(currentUser && likes.includes(currentUser.id));
   const likeBtn = document.getElementById("postDetailLikeBtn");
-  likeBtn.classList.toggle("social-action-btn", false);
   likeBtn.style.color = liked ? "var(--danger)" : "";
   document.getElementById("postDetailLikeCount").textContent = likes.length;
 
@@ -1423,15 +1477,14 @@ document.getElementById("postDetailCommentForm")?.addEventListener("submit", asy
   showToast("Comment posted!");
 });
 
-// Edit & Delete own Community Post
+// Edit own Community Post (preserves Admin's hidden hashtags untouched)
 document.getElementById("editPostForm")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!editingPostId || !currentUser) return;
   try {
     await updateDoc(doc(db, "uploads", editingPostId), {
       title: document.getElementById("editPostTitle").value.trim(),
-      description: document.getElementById("editPostDesc").value.trim(),
-      hashtags: document.getElementById("editPostHashtags").value.trim()
+      description: document.getElementById("editPostDesc").value.trim()
     });
     closeModal("editPostModal", true);
     editingPostId = null;
@@ -1455,7 +1508,7 @@ document.getElementById("confirmDeletePostBtn")?.addEventListener("click", async
 });
 
 /* ==========================================================================
-   14. GENERIC CARD BUILDER (MODS, PNGS, COMMUNITY POSTS)
+   14. GENERIC CARD BUILDER (NO VISIBLE HASHTAGS ANYWHERE)
    ========================================================================== */
 async function toggleLike(item) {
   if (!currentUser) return openAuthModal("Sign in to like.");
@@ -1509,7 +1562,6 @@ function buildItemCard(item) {
         ${isMod ? `<span class="item-badge">${escapeHtml(item.edition || "Java")}</span>` : ""}
       </div>
       ${isComm && item.description ? `<div class="post-desc-text">${escapeHtml(item.description)}</div>` : ""}
-      ${isComm && item.hashtags ? `<div class="post-hashtags-text">${escapeHtml(item.hashtags)}</div>` : ""}
       <div class="item-sub">${isComm ? `by ${escapeHtml(item.author || "User")} ${item.isOwner ? OWNER_BADGE_INLINE : ""}` : escapeHtml(item.subtitle || "")}</div>
       <div class="card-social-bar">
         <button type="button" class="social-action-btn like-btn ${liked ? "liked" : ""}"><i data-lucide="heart"></i><span>${(item.likes || []).length}</span></button>
@@ -1537,7 +1589,6 @@ function buildItemCard(item) {
       editingPostId = item.id;
       document.getElementById("editPostTitle").value = item.title || "";
       document.getElementById("editPostDesc").value = item.description || "";
-      document.getElementById("editPostHashtags").value = item.hashtags || "";
       openModal("editPostModal");
     });
     card.querySelector(".del-post-btn").addEventListener("click", (e) => {
@@ -1691,7 +1742,6 @@ function drawCropCanvas() {
     drawH
   );
 
-  // Dimmed mask outside circular crop
   const radius = cw / 2 - 4;
   cropCtx.save();
   cropCtx.beginPath();
@@ -1701,7 +1751,6 @@ function drawCropCanvas() {
   cropCtx.fill("evenodd");
   cropCtx.restore();
 
-  // Circle border guide
   const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#00c2ff";
   cropCtx.beginPath();
   cropCtx.arc(cw / 2, ch / 2, radius, 0, Math.PI * 2);
@@ -1771,7 +1820,6 @@ document.getElementById("cropCancelX")?.addEventListener("click", cancelCropper)
 
 document.getElementById("cropApplyBtn")?.addEventListener("click", () => {
   if (!cropImageObj || !cropCanvas) return;
-  // Render clean 256×256 output without overlay ring
   const out = document.createElement("canvas");
   const size = 256;
   out.width = size;
@@ -1983,7 +2031,6 @@ function refreshAllUI() {
   refreshIcons();
 }
 
-// Profile & Upload topbar actions
 document.getElementById("openSignInBtn")?.addEventListener("click", () => openAuthModal());
 document.getElementById("settingsSignInBtn")?.addEventListener("click", () => openAuthModal());
 document.getElementById("openProfileBtn")?.addEventListener("click", () => {
@@ -2016,7 +2063,7 @@ document.getElementById("navCreateCollectionBtn")?.addEventListener("click", () 
   openModal("collectionModal");
 });
 
-// Profile Page rendering (Circular Avatar + My Cart + Posts + Collections)
+// Profile Page rendering
 function renderProfileCart() {
   const cartGrid = document.getElementById("profileCartGrid");
   if (!cartGrid) return;
@@ -2085,7 +2132,7 @@ function renderProfilePage() {
   renderCollectionsInto(colsWrap);
 }
 
-// Edit Profile + open Canvas Cropper
+// Edit Profile
 document.getElementById("openEditProfileBtn")?.addEventListener("click", () => {
   if (!currentUser) return openAuthModal("Sign in to edit your profile.");
   pendingAvatarDataUrl = currentUser.avatar || "";
@@ -2265,13 +2312,14 @@ function renderCollectionsPage() {
   if (container) renderCollectionsInto(container);
 }
 
-// Community Post Upload
+// Community Post Upload (enforces dynamic maxUploadKb from Admin Customize)
 document.getElementById("uploadFile")?.addEventListener("change", (e) => {
   const file = e.target.files[0];
   if (!file) return;
-  if (!file.type.startsWith("image/") || file.size > 700 * 1024) {
+  if (!file.type.startsWith("image/") || file.size > maxUploadKb * 1024) {
     e.target.value = "";
-    return showToast("Only images under 700KB allowed.");
+    document.getElementById("uploadFileName").textContent = `Max ${formatSizeLimit(maxUploadKb)}`;
+    return showToast(`Only images under ${formatSizeLimit(maxUploadKb)} allowed.`);
   }
   document.getElementById("uploadFileName").textContent = file.name;
   const reader = new FileReader();
@@ -2292,7 +2340,7 @@ document.getElementById("uploadForm")?.addEventListener("submit", async (e) => {
     type: "Community",
     title: document.getElementById("uploadTitle").value.trim(),
     description: document.getElementById("uploadDesc").value.trim(),
-    hashtags: document.getElementById("uploadHashtags").value.trim(),
+    hashtags: "",
     thumb: currentFileDataUrl,
     authorId: currentUser.id,
     author: currentUser.displayName || currentUser.username,
@@ -2356,7 +2404,6 @@ document.getElementById("confirmDeleteBtn")?.addEventListener("click", async () 
   }
 });
 
-// Appearance (Dark / Light / System)
 const htmlEl = document.documentElement;
 const sysToggle = document.getElementById("systemThemeToggle");
 const sysPref = window.matchMedia("(prefers-color-scheme: dark)");
@@ -2391,7 +2438,6 @@ sysPref.addEventListener?.("change", () => {
   applyTheme(useSys ? (sysPref.matches ? "dark" : "light") : (localStorage.getItem("mh_theme") || "dark"));
 })();
 
-// Language preference selector highlight
 document.querySelectorAll('input[name="language"]').forEach((radio) => {
   radio.addEventListener("change", () => {
     localStorage.setItem("mh_lang", radio.value);
@@ -2409,4 +2455,3 @@ document.querySelectorAll('input[name="language"]').forEach((radio) => {
     radio.closest(".lang-option")?.classList.toggle("active", radio.checked);
   });
 })();
-
