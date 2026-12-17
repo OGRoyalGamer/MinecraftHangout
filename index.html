@@ -16,6 +16,13 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <!-- ========== RESTORE SIDEBAR STATE BEFORE PAINT (NO CLOSE ON REFRESH) ========== -->
+  <script>
+    if (localStorage.getItem("mh_sidebar_open") === "1") {
+      document.body.classList.add("sidebar-open");
+    }
+  </script>
+
   <!-- ========== CUSTOM BACKGROUND PHOTO LAYER (FROM ADMIN CUSTOMIZE) ========== -->
   <div id="customBgLayer" class="custom-bg-layer hidden"></div>
   <div id="customBgOverlay" class="custom-bg-overlay hidden"></div>
@@ -74,18 +81,18 @@
   <!-- ========== MOBILE SIDEBAR BACKDROP ========== -->
   <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
 
-  <!-- ========== LEFT SIDEBAR NAVIGATION ========== -->
+  <!-- ========== LEFT SIDEBAR NAVIGATION (CUSTOMIZABLE LABELS) ========== -->
   <aside class="sidebar" id="sidebar">
     <nav class="nav-list">
-      <button class="nav-item active" data-section="home" type="button"><i data-lucide="home"></i><span>Home</span></button>
-      <button class="nav-item" data-section="sociallinks" type="button"><i data-lucide="link"></i><span>Social Links</span></button>
-      <button class="nav-item" data-section="mods" type="button"><i data-lucide="blocks"></i><span>Mods</span></button>
-      <button class="nav-item" data-section="pngs" type="button"><i data-lucide="layers"></i><span>Minecraft PNGs</span></button>
-      <button class="nav-item" data-section="products" type="button"><i data-lucide="shopping-bag"></i><span>Products</span></button>
-      <button class="nav-item" data-section="polls" type="button"><i data-lucide="bar-chart-2"></i><span>Polls</span></button>
-      <button class="nav-item" data-section="community" type="button"><i data-lucide="images"></i><span>Community Post</span></button>
-      <button class="nav-item" data-section="collections" type="button"><i data-lucide="folder-heart"></i><span>Collections</span></button>
-      <button class="nav-item" data-section="settings" type="button"><i data-lucide="settings"></i><span>Settings</span></button>
+      <button class="nav-item active" data-section="home" type="button"><i data-lucide="home"></i><span data-nav-label="home">Home</span></button>
+      <button class="nav-item" data-section="sociallinks" type="button"><i data-lucide="link"></i><span data-nav-label="sociallinks">Social Links</span></button>
+      <button class="nav-item" data-section="mods" type="button"><i data-lucide="blocks"></i><span data-nav-label="mods">Mods</span></button>
+      <button class="nav-item" data-section="pngs" type="button"><i data-lucide="layers"></i><span data-nav-label="pngs">Minecraft PNGs</span></button>
+      <button class="nav-item" data-section="products" type="button"><i data-lucide="shopping-bag"></i><span data-nav-label="products">Products</span></button>
+      <button class="nav-item" data-section="polls" type="button"><i data-lucide="bar-chart-2"></i><span data-nav-label="polls">Polls</span></button>
+      <button class="nav-item" data-section="community" type="button"><i data-lucide="images"></i><span data-nav-label="community">Community Post</span></button>
+      <button class="nav-item" data-section="collections" type="button"><i data-lucide="folder-heart"></i><span data-nav-label="collections">Collections</span></button>
+      <button class="nav-item" data-section="settings" type="button"><i data-lucide="settings"></i><span data-nav-label="settings">Settings</span></button>
     </nav>
   </aside>
 
@@ -93,7 +100,7 @@
   <div class="app-shell">
     <main class="main-content">
 
-      <!-- 1. HOME SECTION (BLANK AS REQUESTED) -->
+      <!-- 1. HOME SECTION -->
       <section class="page-section active" id="section-home"></section>
 
       <!-- 2. SOCIAL LINKS SECTION (BEACONS.AI STYLE) -->
@@ -146,10 +153,10 @@
         </div>
       </section>
 
-      <!-- 3. MODS SECTION (SEARCH + SORT FIRST + BEDROCK/JAVA) -->
+      <!-- 3. MODS SECTION (SORT FIRST + BEDROCK & JAVA) -->
       <section class="page-section" id="section-mods">
         <div class="section-header">
-          <h1>Mods</h1>
+          <h1 data-page-heading="mods">Mods</h1>
           <p>Browse Bedrock & Java mods. Click any card for download links.</p>
         </div>
 
@@ -159,7 +166,6 @@
           <button type="button" class="search-clear-btn hidden" id="modsSearchClear" aria-label="Clear"><i data-lucide="x"></i></button>
         </div>
 
-        <!-- Sort FIRST, then Bedrock & Java tabs -->
         <div class="mods-controls-bar">
           <select id="modsSortSelect" class="sort-select" aria-label="Sort mods">
             <option value="newest">Sort: Newest</option>
@@ -179,7 +185,7 @@
       <!-- 4. MINECRAFT PNGS SECTION -->
       <section class="page-section" id="section-pngs">
         <div class="section-header">
-          <h1>Minecraft PNGs</h1>
+          <h1 data-page-heading="pngs">Minecraft PNGs</h1>
           <p>Click any PNG to preview & download. Search by name or keyword.</p>
         </div>
 
@@ -207,7 +213,7 @@
       <!-- 5. PRODUCTS SECTION (COMPACT 3-COL MOBILE CARDS) -->
       <section class="page-section" id="section-products">
         <div class="section-header">
-          <h1>Products</h1>
+          <h1 data-page-heading="products">Products</h1>
           <p>Curated gaming gear & affiliate picks. Tap any product for details.</p>
         </div>
 
@@ -222,16 +228,22 @@
 
       <!-- 6. POLLS SECTION -->
       <section class="page-section" id="section-polls">
-        <div class="section-header"><h1>Polls</h1><p>Vote on community polls. You can vote for one or both options!</p></div>
+        <div class="section-header">
+          <h1 data-page-heading="polls">Polls</h1>
+          <p>Vote on community polls. You can vote for one or both options!</p>
+        </div>
         <div class="polls-grid" id="pollsGrid"></div>
       </section>
 
       <!-- 7. COMMUNITY POST SECTION -->
       <section class="page-section" id="section-community">
-        <div class="section-header"><h1>Community Post</h1><p>Tap any post to view larger, like, comment, or save.</p></div>
+        <div class="section-header">
+          <h1 data-page-heading="community">Community Post</h1>
+          <p>Tap any post to view larger, like, comment, or save.</p>
+        </div>
         <div class="search-bar-wrap">
           <i data-lucide="search" class="search-bar-icon"></i>
-          <input type="text" id="communitySearchInput" placeholder="Search community posts or #hashtags..." />
+          <input type="text" id="communitySearchInput" placeholder="Search community posts or keywords..." />
           <button type="button" class="search-clear-btn hidden" id="communitySearchClear" aria-label="Clear"><i data-lucide="x"></i></button>
         </div>
         <div class="cards-grid" id="communityGrid"></div>
@@ -240,7 +252,10 @@
       <!-- 8. COLLECTIONS SECTION -->
       <section class="page-section" id="section-collections">
         <div class="section-header row-between">
-          <div><h1>Collections</h1><p>Organize your saved items.</p></div>
+          <div>
+            <h1 data-page-heading="collections">Collections</h1>
+            <p>Organize your saved items.</p>
+          </div>
           <button class="btn-primary" id="openCreateColBtn" type="button"><i data-lucide="folder-plus"></i><span>Create Collection</span></button>
         </div>
         <div id="collectionsContainer"></div>
@@ -292,7 +307,10 @@
 
       <!-- 10. SETTINGS SECTION -->
       <section class="page-section" id="section-settings">
-        <div class="section-header"><h1>Settings</h1><p>Manage your account, appearance, and language.</p></div>
+        <div class="section-header">
+          <h1 data-page-heading="settings">Settings</h1>
+          <p>Manage your account, appearance, and language.</p>
+        </div>
         <div class="settings-layout">
           <div class="settings-nav">
             <button class="settings-tab active" data-settings-tab="manage-account" type="button"><i data-lucide="shield-check"></i><span>Manage Account</span></button>
@@ -334,7 +352,7 @@
     </main>
   </div>
 
-  <!-- ========== PRODUCT DETAIL MODAL ========== -->
+  <!-- ========== PRODUCT DETAIL MODAL (CUT PRICE + ACTUAL PRICE + DISCOUNT %) ========== -->
   <div class="modal-backdrop" id="productDetailModal">
     <div class="modal">
       <div class="modal-header">
@@ -358,7 +376,7 @@
     </div>
   </div>
 
-  <!-- ========== COMMUNITY POST DETAIL MODAL ========== -->
+  <!-- ========== COMMUNITY POST DETAIL MODAL (HASHTAGS HIDDEN) ========== -->
   <div class="modal-backdrop" id="postDetailModal">
     <div class="modal modal-lg">
       <div class="modal-header">
@@ -369,8 +387,7 @@
         <div class="post-detail-img-wrap"><img id="postDetailImg" alt="Post" /></div>
         <h2 class="pd-title" id="postDetailTitle"></h2>
         <div class="item-sub" id="postDetailAuthor" style="margin-bottom:8px;"></div>
-        <p class="post-desc-text" id="postDetailDesc" style="margin-bottom:6px;"></p>
-        <div class="post-hashtags-text" id="postDetailTags" style="margin-bottom:14px;"></div>
+        <p class="post-desc-text" id="postDetailDesc" style="margin-bottom:14px;"></p>
 
         <div class="post-detail-actions">
           <button type="button" class="btn-secondary" id="postDetailLikeBtn"><i data-lucide="heart"></i><span id="postDetailLikeCount">0</span></button>
@@ -415,14 +432,13 @@
     </div>
   </div>
 
-  <!-- ========== EDIT & DELETE COMMUNITY POST MODALS ========== -->
+  <!-- ========== EDIT & DELETE COMMUNITY POST MODALS (HASHTAGS HIDDEN) ========== -->
   <div class="modal-backdrop" id="editPostModal">
     <div class="modal">
       <div class="modal-header"><h3>Edit Community Post</h3><button class="icon-close" data-close-modal="editPostModal" type="button"><i data-lucide="x"></i></button></div>
       <form id="editPostForm" class="modal-body">
         <div class="form-group"><label>Title *</label><input type="text" id="editPostTitle" required /></div>
         <div class="form-group"><label>Description</label><textarea id="editPostDesc" rows="3"></textarea></div>
-        <div class="form-group"><label>Hashtags</label><input type="text" id="editPostHashtags" placeholder="#minecraft #build" /></div>
         <div class="modal-footer">
           <button type="button" class="btn-secondary" data-close-modal="editPostModal">Cancel</button>
           <button type="submit" class="btn-primary">Save Changes</button>
@@ -584,15 +600,15 @@
   <div class="modal-backdrop" id="collectionModal"><div class="modal"><div class="modal-header"><h3 id="collectionModalTitle">Create Collection</h3><button class="icon-close" data-close-modal="collectionModal" type="button"><i data-lucide="x"></i></button></div><form id="collectionModalForm" class="modal-body"><div class="form-group"><label>Collection Name</label><input type="text" id="collectionModalName" required /></div><div class="modal-footer"><button type="button" class="btn-secondary" data-close-modal="collectionModal">Cancel</button><button type="submit" class="btn-primary">Save</button></div></form></div></div>
   <div class="modal-backdrop" id="savePickerModal"><div class="modal"><div class="modal-header"><h3>Save to Collection</h3><button class="icon-close" data-close-modal="savePickerModal" type="button"><i data-lucide="x"></i></button></div><div class="modal-body"><p class="modal-text" id="savePickerItemTitle"></p><div class="picker-list" id="savePickerList"></div><form id="quickCreateColForm" class="inline-form" style="margin-top:14px;"><input type="text" id="quickColName" placeholder="Create new collection..." required /><button type="submit" class="btn-primary">Create</button></form></div></div></div>
 
+  <!-- ========== COMMUNITY UPLOAD MODAL (DYNAMIC MAX SIZE + NO HASHTAGS) ========== -->
   <div class="modal-backdrop" id="uploadModal">
     <div class="modal">
       <div class="modal-header"><h3>Upload Community Post</h3><button class="icon-close" data-close-modal="uploadModal" type="button"><i data-lucide="x"></i></button></div>
       <form id="uploadForm" class="modal-body">
         <div class="form-group"><label>Title *</label><input type="text" id="uploadTitle" placeholder="e.g., My Survival Castle" required /></div>
         <div class="form-group"><label>Description (optional)</label><textarea id="uploadDesc" rows="2"></textarea></div>
-        <div class="form-group"><label>Hashtags (optional)</label><input type="text" id="uploadHashtags" placeholder="#minecraft #survival" /></div>
         <div class="form-group">
-          <label>Select Photo / Screenshot (under 700KB) *</label>
+          <label>Select Photo / Screenshot (under <span id="uploadMaxSizeLabel">700KB</span>) *</label>
           <div class="custom-file-wrap">
             <label for="uploadFile" class="custom-file-btn"><i data-lucide="upload"></i><span>Select Image</span></label>
             <span class="custom-file-name" id="uploadFileName">No image chosen</span>
@@ -614,5 +630,3 @@
   <script type="module" src="script.js"></script>
 </body>
 </html>
-
-
