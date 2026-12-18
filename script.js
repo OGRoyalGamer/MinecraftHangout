@@ -204,8 +204,8 @@ function escapeHtml(value) {
     "&": "&",
     "<": "<",
     ">": ">",
-    '"': "",
-    "": ""
+    '"': """,
+    "'": "'"
   }[ch]));
 }
 
@@ -1348,6 +1348,8 @@ function renderPublicSocialLinks() {
   });
 }
 
+document.getElementById("openPrivacyModalBtn")?.addEventListener("click", () => openModal("privacyModal"));
+
 document.getElementById("slNewsletterForm")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   const input = document.getElementById("slNewsletterEmail");
@@ -1369,7 +1371,7 @@ document.getElementById("slNewsletterForm")?.addEventListener("submit", async (e
     showBoxMsg(msgEl, "Subscribed! Thank you for joining.", "success");
     input.value = "";
   } catch (err) {
-    if (err.code === "permission-denied") {
+    if (err?.code === "permission-denied") {
       showBoxMsg(msgEl, "You are already subscribed!", "success");
       input.value = "";
     } else {
