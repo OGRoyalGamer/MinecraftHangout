@@ -1,6 +1,6 @@
 /* ==========================================================================
    MINECRAFTHANGOUT — MAIN WEBSITE STYLESHEET (style.css)
-   Dark & Light Theme | Gaming Hub Home | Instagram WebView Safe | 3-Col Grid
+   Dark & Light Theme | Mobile-First Safe | 3x3 XP Grid | 20 Settings States
    ========================================================================== */
 
 /* ========== 1. THEME VARIABLES & CUSTOMIZABLE PRODUCT COLORS ========== */
@@ -74,6 +74,10 @@ html, body {
   -webkit-text-size-adjust: 100%;
 }
 
+html.feat-large-font {
+  font-size: 17.5px;
+}
+
 body {
   background: var(--bg-body);
   color: var(--text-main);
@@ -123,7 +127,109 @@ img {
   display: none !important;
 }
 
-/* ========== 3. CUSTOM THEME BACKGROUND PHOTO LAYER ========== */
+/* ========== 3. USER SETTINGS FEATURE STATES (20 WORKING FEATURES) ========== */
+/* Feature #1: Compact Card Mode */
+body.feat-compact-cards .cards-grid {
+  gap: 8px;
+}
+body.feat-compact-cards .item-body {
+  padding: 7px 8px;
+  gap: 3px;
+}
+body.feat-compact-cards .hub-mini-card {
+  padding: 7px 8px;
+  gap: 8px;
+}
+body.feat-compact-cards .hub-mini-thumb {
+  width: 66px;
+  height: 54px;
+}
+
+/* Feature #2: Reduce Animations */
+body.feat-reduce-motion *,
+body.feat-reduce-motion *::before,
+body.feat-reduce-motion *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* Feature #3: High Contrast Text */
+body.feat-high-contrast {
+  --text-main: #ffffff;
+  --heading-color: #ffffff;
+  --text-muted: #e2e8f0;
+  --border: #64748b;
+}
+[data-theme="light"] body.feat-high-contrast,
+html[data-theme="light"] body.feat-high-contrast {
+  --text-main: #020617;
+  --heading-color: #020617;
+  --text-muted: #1e293b;
+  --border: #64748b;
+}
+
+/* Feature #5: Hide Author Names */
+body.feat-hide-authors .card-author-line {
+  display: none !important;
+}
+
+/* Feature #6: Image Data Saver Mode */
+body.feat-data-saver .custom-bg-layer,
+body.feat-data-saver .custom-bg-overlay,
+body.feat-data-saver .profile-banner-img {
+  display: none !important;
+}
+body.feat-data-saver .hub-hero-bg,
+body.feat-data-saver #productsHeroBg {
+  background-image: none !important;
+}
+
+/* Feature #8: Hide Scroll-to-Top Arrow */
+body.feat-hide-scroll-top #scrollTopBtn {
+  display: none !important;
+}
+
+/* Feature #9: Hide Notification Bell */
+body.feat-hide-notifs #notifDropdown {
+  display: none !important;
+}
+
+/* Feature #12: Hide XP Progress Bar */
+body.feat-hide-xp-bar #xpCard {
+  display: none !important;
+}
+
+/* Feature #14: Hide Recent Search Chips */
+body.feat-hide-search-history #homeSearchHistoryRow {
+  display: none !important;
+}
+
+/* Feature #15: Show Discount % Badge on Compact Product Cards */
+.card-discount-pill {
+  display: none;
+  position: absolute;
+  top: 7px;
+  left: 7px;
+  z-index: 6;
+  background: var(--prod-discount-bg);
+  color: var(--prod-discount-color);
+  border: 1px solid rgba(34, 197, 94, 0.3);
+  font-family: "Outfit", "Plus Jakarta Sans", sans-serif;
+  font-size: 0.64rem;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 999px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+body.feat-card-discount .card-discount-pill {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* ========== 4. CUSTOM THEME BACKGROUND PHOTO LAYER ========== */
 .custom-bg-layer {
   position: fixed;
   inset: 0;
@@ -142,7 +248,7 @@ img {
   pointer-events: none;
 }
 
-/* ========== 4. CUSTOM FILE UPLOAD BUTTONS & MINI PREVIEWS ========== */
+/* ========== 5. CUSTOM FILE UPLOAD BUTTONS & MINI PREVIEWS ========== */
 .custom-file-wrap {
   display: flex;
   align-items: center;
@@ -152,6 +258,7 @@ img {
   padding: 7px 10px;
   border-radius: 10px;
   min-width: 0;
+  max-width: 100%;
 }
 
 .custom-file-btn {
@@ -188,6 +295,7 @@ img {
   overflow: hidden;
   text-overflow: ellipsis;
   min-width: 0;
+  flex: 1;
 }
 
 .mini-circle-preview {
@@ -207,6 +315,7 @@ img {
   align-items: center;
   gap: 10px;
   margin-top: 10px;
+  min-width: 0;
 }
 
 .mini-banner-preview {
@@ -224,44 +333,28 @@ img {
   overflow: hidden;
 }
 
-/* ========== 5. OWNER BADGES ========== */
+/* ========== 6. VERIFIED BLUE TICK (NO OWNER PILL) ========== */
 .name-with-badges {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   flex-wrap: wrap;
 }
 
-.owner-badges {
+.verified-wrap {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
   vertical-align: middle;
+  flex-shrink: 0;
 }
 
 .blue-tick {
   flex-shrink: 0;
+  display: block;
 }
 
-.owner-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  background: linear-gradient(135deg, #f59e0b, #ef4444);
-  color: #fff;
-  font-size: 0.66rem;
-  font-weight: 800;
-  padding: 3px 8px;
-  border-radius: 999px;
-  letter-spacing: 0.04em;
-}
-
-.owner-pill svg {
-  width: 11px;
-  height: 11px;
-}
-
-/* ========== 6. MAINTENANCE & ANNOUNCEMENT BANNER ========== */
+/* ========== 7. MAINTENANCE & ANNOUNCEMENT BANNER ========== */
 .maintenance-screen {
   position: fixed;
   inset: 0;
@@ -278,7 +371,8 @@ img {
   background: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: 18px;
-  padding: 36px 28px;
+  padding: 36px 24px;
+  width: 100%;
   max-width: 440px;
   box-shadow: var(--shadow);
 }
@@ -298,14 +392,15 @@ img {
   z-index: 115;
   background: var(--accent);
   color: var(--accent-text);
-  padding: 8px 14px;
-  font-size: 0.84rem;
+  padding: 8px 12px;
+  font-size: 0.82rem;
   font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
+  text-align: center;
 }
 
 .announcement-banner a {
@@ -313,17 +408,18 @@ img {
   text-decoration: underline;
 }
 
-/* ========== 7. TOP NAVBAR (BRAND + DESKTOP CENTER LINKS + ACTIONS) ========== */
+/* ========== 8. TOP NAVBAR (MOBILE SAFE — ZERO RIGHT-SIDE CLIPPING) ========== */
 .topbar {
   height: var(--topbar-height);
   width: 100%;
+  max-width: 100%;
   background: var(--bg-surface);
   border-bottom: 1px solid var(--border);
-  padding: 0 14px;
+  padding: 0 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   position: fixed;
   top: 0;
   left: 0;
@@ -331,17 +427,18 @@ img {
   z-index: 120;
 }
 
+/* min-width: 0 + flex: 1 lets brand name truncate instead of pushing icons off-screen */
 .topbar-left {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  flex: 1 1 auto;
   min-width: 0;
-  flex-shrink: 0;
 }
 
 .menu-toggle-btn {
-  width: 38px;
-  height: 38px;
+  width: 36px;
+  height: 36px;
   border-radius: 10px;
   border: 1px solid var(--border);
   background: var(--bg-elevated);
@@ -351,6 +448,11 @@ img {
   justify-content: center;
   cursor: pointer;
   flex-shrink: 0;
+}
+
+.menu-toggle-btn svg {
+  width: 18px;
+  height: 18px;
 }
 
 .menu-toggle-btn:hover,
@@ -363,26 +465,29 @@ body.sidebar-open .menu-toggle-btn {
 .brand {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
 }
 
 .brand-logo-img {
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
   object-fit: cover;
   border: 1px solid var(--border);
   flex-shrink: 0;
 }
 
 .brand-name {
-  font-size: 1.05rem;
+  font-size: 1.02rem;
   font-weight: 800;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   color: var(--heading-color);
+  min-width: 0;
 }
 
 .hangout-link {
@@ -390,13 +495,13 @@ body.sidebar-open .menu-toggle-btn {
   cursor: pointer;
 }
 
-/* Center Horizontal Topbar Navigation (Desktop) */
+/* Center Horizontal Topbar Navigation (Desktop only) */
 .topbar-nav {
   display: flex;
   align-items: stretch;
   gap: 4px;
   height: 100%;
-  min-width: 0;
+  flex-shrink: 0;
 }
 
 .topbar-nav-item {
@@ -405,13 +510,13 @@ body.sidebar-open .menu-toggle-btn {
   border: none;
   background: transparent;
   color: var(--text-muted);
-  padding: 0 12px;
-  font-size: 0.88rem;
+  padding: 0 11px;
+  font-size: 0.87rem;
   font-weight: 600;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   white-space: nowrap;
   transition: color 0.16s;
 }
@@ -427,8 +532,8 @@ body.sidebar-open .menu-toggle-btn {
 .topbar-nav-item.active::after {
   content: "";
   position: absolute;
-  left: 10px;
-  right: 10px;
+  left: 9px;
+  right: 9px;
   bottom: 0;
   height: 3px;
   border-radius: 3px 3px 0 0;
@@ -444,15 +549,15 @@ body.sidebar-open .menu-toggle-btn {
 .topbar-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex-shrink: 0;
 }
 
 .icon-circle-btn {
   position: relative;
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
   border: 1px solid var(--border);
   background: var(--bg-elevated);
   color: var(--text-main);
@@ -470,14 +575,14 @@ body.sidebar-open .menu-toggle-btn {
 }
 
 .icon-circle-btn svg {
-  width: 17px;
-  height: 17px;
+  width: 16px;
+  height: 16px;
 }
 
 .notif-dot {
   position: absolute;
-  top: 6px;
-  right: 7px;
+  top: 5px;
+  right: 6px;
   width: 8px;
   height: 8px;
   border-radius: 50%;
@@ -490,6 +595,7 @@ body.sidebar-open .menu-toggle-btn {
   display: flex;
   align-items: center;
   height: 100%;
+  flex-shrink: 0;
 }
 
 .btn-upload {
@@ -500,10 +606,12 @@ body.sidebar-open .menu-toggle-btn {
   color: var(--accent-text);
   border: none;
   padding: 8px 12px;
-  border-radius: 10px;
+  border-radius: 9px;
   font-weight: 700;
-  font-size: 0.86rem;
+  font-size: 0.85rem;
   cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .btn-upload:hover {
@@ -513,11 +621,12 @@ body.sidebar-open .menu-toggle-btn {
 .btn-upload svg {
   width: 16px;
   height: 16px;
+  flex-shrink: 0;
 }
 
 .profile-btn {
-  width: 38px;
-  height: 38px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   border: 2px solid var(--border);
   background: var(--bg-elevated);
@@ -529,6 +638,11 @@ body.sidebar-open .menu-toggle-btn {
   font-weight: 800;
   overflow: hidden;
   flex-shrink: 0;
+}
+
+.profile-btn svg {
+  width: 17px;
+  height: 17px;
 }
 
 .profile-btn img {
@@ -548,7 +662,8 @@ body.sidebar-open .menu-toggle-btn {
   position: absolute;
   right: 0;
   top: calc(100% + 8px);
-  min-width: 190px;
+  min-width: 185px;
+  max-width: calc(100vw - 16px);
   background: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -593,6 +708,7 @@ body.sidebar-open .menu-toggle-btn {
   width: 17px;
   height: 17px;
   color: var(--text-muted);
+  flex-shrink: 0;
 }
 
 .dropdown-item.danger,
@@ -608,10 +724,11 @@ body.sidebar-open .menu-toggle-btn {
 
 /* Notifications Dropdown Panel */
 .notif-menu {
-  min-width: 270px;
-  max-width: calc(100vw - 24px);
+  width: min(290px, calc(100vw - 20px));
+  min-width: 0;
   padding: 0;
   overflow: hidden;
+  right: -40px;
 }
 
 .notif-menu-head {
@@ -651,6 +768,7 @@ body.sidebar-open .menu-toggle-btn {
   background: transparent;
   width: 100%;
   text-align: left;
+  min-width: 0;
 }
 
 .notif-item:hover {
@@ -663,6 +781,16 @@ body.sidebar-open .menu-toggle-btn {
   color: var(--accent);
   flex-shrink: 0;
   margin-top: 2px;
+}
+
+.notif-item > div {
+  min-width: 0;
+  flex: 1;
+}
+
+.notif-item strong {
+  display: block;
+  overflow-wrap: anywhere;
 }
 
 .notif-item span {
@@ -679,13 +807,14 @@ body.sidebar-open .menu-toggle-btn {
   color: var(--text-muted);
 }
 
-/* ========== 8. LEFT SIDEBAR (PERSISTS ACROSS REFRESH) ========== */
+/* ========== 9. LEFT SIDEBAR (PERSISTS ON DESKTOP REFRESH) ========== */
 .sidebar {
   position: fixed;
   top: var(--topbar-height);
   left: 0;
   bottom: 0;
   width: var(--sidebar-width);
+  max-width: 82vw;
   background: var(--bg-surface);
   border-right: 1px solid var(--border);
   padding: 16px 12px;
@@ -734,6 +863,7 @@ body.sidebar-open .sidebar {
   cursor: pointer;
   text-align: left;
   user-select: none;
+  min-width: 0;
 }
 
 .nav-item svg {
@@ -758,7 +888,7 @@ body.sidebar-open .sidebar {
   color: var(--accent);
 }
 
-/* ========== 9. MAIN CONTENT SHELL ========== */
+/* ========== 10. MAIN CONTENT SHELL ========== */
 .app-shell {
   position: relative;
   width: 100%;
@@ -773,7 +903,7 @@ body.sidebar-open .sidebar {
 }
 
 body.has-banner .app-shell {
-  padding-top: calc(var(--topbar-height) + 38px);
+  padding-top: calc(var(--topbar-height) + 42px);
 }
 
 @media (min-width: 861px) {
@@ -786,13 +916,14 @@ body.has-banner .app-shell {
   width: 100%;
   max-width: 1200px;
   margin: 0 auto;
-  padding: 20px 18px 84px;
+  padding: 20px 16px 84px;
   min-width: 0;
 }
 
 .page-section {
   display: none;
   width: 100%;
+  max-width: 100%;
   min-width: 0;
 }
 
@@ -802,30 +933,33 @@ body.has-banner .app-shell {
 
 .section-header {
   margin-bottom: 18px;
+  min-width: 0;
 }
 
 .section-header h1 {
-  font-size: 1.6rem;
+  font-size: 1.55rem;
   font-weight: 800;
   margin-bottom: 5px;
+  overflow-wrap: break-word;
 }
 
 .section-header p {
   color: var(--text-muted);
   font-size: 0.9rem;
   line-height: 1.45;
+  overflow-wrap: break-word;
 }
 
 .row-between {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
+  gap: 12px;
   flex-wrap: wrap;
 }
 
 .sub-heading {
-  font-size: 1.15rem;
+  font-size: 1.12rem;
   font-weight: 800;
   margin-bottom: 12px;
   display: flex;
@@ -839,7 +973,7 @@ body.has-banner .app-shell {
   color: var(--accent);
 }
 
-/* ========== 10. HOME SECTION — MODERN GAMING HUB ========== */
+/* ========== 11. HOME SECTION — MODERN GAMING HUB ========== */
 .hub-hero,
 .products-hero {
   position: relative;
@@ -850,15 +984,17 @@ body.has-banner .app-shell {
   display: flex;
   align-items: center;
   margin-bottom: 18px;
+  width: 100%;
+  max-width: 100%;
   min-width: 0;
 }
 
 .hub-hero {
-  min-height: 270px;
+  min-height: 265px;
 }
 
 .products-hero {
-  min-height: 155px;
+  min-height: 150px;
 }
 
 .hub-hero-bg {
@@ -889,26 +1025,29 @@ body.has-banner .app-shell {
 .hub-hero-content {
   position: relative;
   z-index: 2;
-  padding: 34px 28px;
+  padding: 32px 26px;
   width: 100%;
   max-width: 600px;
+  min-width: 0;
 }
 
 .products-hero-content {
   position: relative;
   z-index: 2;
-  padding: 26px 24px;
+  padding: 24px 22px;
   width: 100%;
   max-width: 640px;
+  min-width: 0;
 }
 
 .hub-hero-title {
-  font-size: 2.3rem;
+  font-size: 2.25rem;
   font-weight: 800;
   line-height: 1.1;
   color: #f1f5f9;
   margin-bottom: 10px;
   letter-spacing: -0.02em;
+  overflow-wrap: break-word;
 }
 
 .hub-hero-accent {
@@ -916,21 +1055,22 @@ body.has-banner .app-shell {
 }
 
 .hub-hero-subtitle {
-  font-size: 0.96rem;
+  font-size: 0.95rem;
   font-weight: 600;
   color: #cbd5e1;
-  margin-bottom: 20px;
+  margin-bottom: 18px;
+  overflow-wrap: break-word;
 }
 
 .products-hero-content h1 {
-  font-size: 1.75rem;
+  font-size: 1.7rem;
   font-weight: 800;
   color: #f1f5f9;
   margin-bottom: 6px;
 }
 
 .products-hero-content p {
-  font-size: 0.92rem;
+  font-size: 0.9rem;
   color: #cbd5e1;
   line-height: 1.45;
 }
@@ -967,7 +1107,7 @@ body.has-banner .app-shell {
 }
 
 .hub-search-btn {
-  width: 50px;
+  width: 48px;
   border: none;
   background: var(--accent);
   color: var(--accent-text);
@@ -976,7 +1116,6 @@ body.has-banner .app-shell {
   justify-content: center;
   cursor: pointer;
   flex-shrink: 0;
-  transition: background 0.16s;
 }
 
 .hub-search-btn:hover {
@@ -988,21 +1127,51 @@ body.has-banner .app-shell {
   height: 19px;
 }
 
-/* Inline Search Results Block */
+/* Feature #14: Recent Search History Chips */
+.search-history-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+  max-width: 460px;
+}
+
+.search-history-chip {
+  background: rgba(28, 31, 38, 0.86);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  color: #e2e8f0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.search-history-chip:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
 .hub-search-results {
   background: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: 16px;
-  padding: 16px;
-  margin-bottom: 20px;
+  padding: 14px;
+  margin-bottom: 18px;
+  min-width: 0;
 }
 
 .hub-results-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   margin-bottom: 12px;
+  flex-wrap: wrap;
 }
 
 /* 5 Quick Category Cards */
@@ -1010,17 +1179,17 @@ body.has-banner .app-shell {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 12px;
-  margin-bottom: 24px;
+  margin-bottom: 22px;
 }
 
 .hub-cat-card {
   background: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: 14px;
-  padding: 13px 12px;
+  padding: 13px 11px;
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 10px;
   cursor: pointer;
   text-align: left;
   color: var(--text-main);
@@ -1035,8 +1204,8 @@ body.has-banner .app-shell {
 }
 
 .hub-cat-icon {
-  width: 40px;
-  height: 40px;
+  width: 38px;
+  height: 38px;
   border-radius: 10px;
   display: flex;
   align-items: center;
@@ -1045,8 +1214,8 @@ body.has-banner .app-shell {
 }
 
 .hub-cat-icon svg {
-  width: 20px;
-  height: 20px;
+  width: 19px;
+  height: 19px;
 }
 
 .hub-cat-icon.green { background: var(--success-soft); color: var(--success); }
@@ -1062,7 +1231,7 @@ body.has-banner .app-shell {
 
 .hub-cat-text strong {
   display: block;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   font-weight: 800;
   color: var(--heading-color);
   white-space: nowrap;
@@ -1072,7 +1241,7 @@ body.has-banner .app-shell {
 
 .hub-cat-text span {
   display: block;
-  font-size: 0.74rem;
+  font-size: 0.72rem;
   color: var(--text-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -1099,10 +1268,11 @@ body.has-banner .app-shell {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  min-width: 0;
 }
 
 .hub-col-head h2 {
-  font-size: 1.04rem;
+  font-size: 1.02rem;
   font-weight: 800;
   white-space: nowrap;
   overflow: hidden;
@@ -1128,6 +1298,7 @@ body.has-banner .app-shell {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  min-width: 0;
 }
 
 .hub-mini-card {
@@ -1137,7 +1308,7 @@ body.has-banner .app-shell {
   padding: 10px;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 11px;
   cursor: pointer;
   text-align: left;
   width: 100%;
@@ -1152,8 +1323,8 @@ body.has-banner .app-shell {
 }
 
 .hub-mini-thumb {
-  width: 82px;
-  height: 66px;
+  width: 78px;
+  height: 64px;
   border-radius: 10px;
   overflow: hidden;
   flex-shrink: 0;
@@ -1198,7 +1369,7 @@ body.has-banner .app-shell {
 }
 
 .hub-mini-title {
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   font-weight: 700;
   color: var(--heading-color);
   white-space: nowrap;
@@ -1207,7 +1378,7 @@ body.has-banner .app-shell {
 }
 
 .hub-mini-sub {
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -1217,11 +1388,12 @@ body.has-banner .app-shell {
 .hub-mini-meta {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 0.75rem;
+  gap: 6px;
+  font-size: 0.74rem;
   font-weight: 700;
   color: var(--accent);
   margin-top: 2px;
+  flex-wrap: wrap;
 }
 
 .hub-empty-mini {
@@ -1234,7 +1406,7 @@ body.has-banner .app-shell {
   text-align: center;
 }
 
-/* ========== 11. SOCIAL LINKS (BEACONS.AI CUSTOMIZABLE LAYOUTS) ========== */
+/* ========== 12. SOCIAL LINKS (BEACONS.AI STYLE) ========== */
 .sociallinks-wrap {
   width: 100%;
   max-width: 620px;
@@ -1254,10 +1426,11 @@ body.has-banner .app-shell {
   background: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: 18px;
-  padding: 24px 18px;
+  padding: 22px 16px;
   display: flex;
   flex-direction: column;
   gap: 14px;
+  min-width: 0;
 }
 
 .sl-profile-top {
@@ -1266,11 +1439,12 @@ body.has-banner .app-shell {
   align-items: center;
   gap: 12px;
   text-align: center;
+  min-width: 0;
 }
 
 .sl-avatar {
-  width: 84px;
-  height: 84px;
+  width: 82px;
+  height: 82px;
   border-radius: 50%;
   background: var(--accent-soft);
   border: 3px solid var(--accent);
@@ -1300,14 +1474,15 @@ body.has-banner .app-shell {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 7px;
   flex-wrap: wrap;
   margin-bottom: 5px;
 }
 
 .sl-name-row h1 {
-  font-size: 1.48rem;
+  font-size: 1.44rem;
   font-weight: 800;
+  overflow-wrap: break-word;
 }
 
 .sl-bio {
@@ -1316,7 +1491,7 @@ body.has-banner .app-shell {
   line-height: 1.5;
   max-width: 460px;
   margin: 0 auto;
-  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 .sl-socials-row {
@@ -1364,6 +1539,7 @@ body.has-banner .app-shell {
   align-items: center;
   justify-content: center;
   text-decoration: none;
+  flex-shrink: 0;
   transition: transform 0.16s, border-color 0.16s, color 0.16s;
 }
 
@@ -1382,19 +1558,21 @@ body.has-banner .app-shell {
 .sl-links-list {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 11px;
+  min-width: 0;
 }
 
 .sl-link-card {
   background: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: 14px;
-  padding: 13px 15px;
+  padding: 13px 14px;
   display: flex;
   align-items: center;
-  gap: 13px;
+  gap: 12px;
   text-decoration: none;
   color: var(--text-main);
+  min-width: 0;
   transition: transform 0.18s, border-color 0.18s, background 0.18s;
 }
 
@@ -1405,8 +1583,8 @@ body.has-banner .app-shell {
 }
 
 .sl-link-icon {
-  width: 42px;
-  height: 42px;
+  width: 40px;
+  height: 40px;
   border-radius: 11px;
   background: var(--accent-soft);
   color: var(--accent);
@@ -1435,17 +1613,17 @@ body.has-banner .app-shell {
 
 .sl-link-text strong {
   display: block;
-  font-size: 0.95rem;
+  font-size: 0.94rem;
   font-weight: 700;
   margin-bottom: 2px;
-  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 .sl-link-text span {
   display: block;
-  font-size: 0.81rem;
+  font-size: 0.8rem;
   color: var(--text-muted);
-  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 .sl-link-card.text-center .sl-link-text { text-align: center; }
@@ -1463,16 +1641,18 @@ body.has-banner .app-shell {
   background: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: 16px;
-  padding: 18px;
+  padding: 16px;
   display: flex;
   flex-direction: column;
   gap: 12px;
+  min-width: 0;
 }
 
 .sl-nl-header {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: 11px;
+  min-width: 0;
 }
 
 .sl-nl-header svg {
@@ -1490,13 +1670,14 @@ body.has-banner .app-shell {
 }
 
 .sl-nl-header p {
-  font-size: 0.84rem;
+  font-size: 0.83rem;
   color: var(--text-muted);
 }
 
 .sl-newsletter-form {
   display: flex;
   gap: 8px;
+  min-width: 0;
 }
 
 .sl-newsletter-form input {
@@ -1507,7 +1688,7 @@ body.has-banner .app-shell {
   color: var(--text-main);
   padding: 10px 12px;
   border-radius: 10px;
-  font-size: 0.92rem;
+  font-size: 16px;
   outline: none;
 }
 
@@ -1542,7 +1723,7 @@ body.has-banner .app-shell {
   text-decoration: underline;
 }
 
-/* ========== 12. SEARCH BAR, SORT SELECT & EDITION TABS ========== */
+/* ========== 13. SEARCH BAR, SORT SELECT & EDITION TABS ========== */
 .search-bar-wrap {
   position: relative;
   display: flex;
@@ -1568,7 +1749,7 @@ body.has-banner .app-shell {
   color: var(--text-main);
   padding: 11px 42px;
   border-radius: 12px;
-  font-size: 0.94rem;
+  font-size: 16px;
   outline: none;
 }
 
@@ -1605,10 +1786,11 @@ body.has-banner .app-shell {
   color: var(--text-main);
   padding: 9px 12px;
   border-radius: 10px;
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   font-weight: 700;
   outline: none;
   cursor: pointer;
+  max-width: 100%;
 }
 
 .sort-select:focus {
@@ -1625,13 +1807,13 @@ body.has-banner .app-shell {
   border: 1px solid var(--border);
   background: var(--bg-surface);
   color: var(--text-muted);
-  padding: 9px 15px;
+  padding: 9px 14px;
   border-radius: 10px;
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   font-weight: 700;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   cursor: pointer;
 }
 
@@ -1646,12 +1828,13 @@ body.has-banner .app-shell {
   color: var(--accent);
 }
 
-/* ========== 13. CARDS GRID & 3-DOTS MENU ========== */
+/* ========== 14. CARDS GRID & 3-DOTS MENU ========== */
 .cards-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
-  gap: 15px;
+  gap: 14px;
   width: 100%;
+  max-width: 100%;
   min-width: 0;
 }
 
@@ -1687,8 +1870,8 @@ body.has-banner .app-shell {
 
 .card-save-top {
   position: absolute;
-  top: 8px;
-  right: 8px;
+  top: 7px;
+  right: 7px;
   z-index: 6;
   width: 32px;
   height: 32px;
@@ -1715,8 +1898,8 @@ body.has-banner .app-shell {
 
 .post-dots-wrap {
   position: absolute;
-  top: 8px;
-  left: 8px;
+  top: 7px;
+  left: 7px;
   z-index: 15;
 }
 
@@ -1760,8 +1943,8 @@ body.has-banner .app-shell {
 
 .featured-ribbon {
   position: absolute;
-  top: 8px;
-  left: 8px;
+  top: 7px;
+  left: 7px;
   z-index: 6;
   background: #f97316;
   color: #fff;
@@ -1773,7 +1956,7 @@ body.has-banner .app-shell {
 
 .item-thumb {
   width: 100%;
-  height: 155px;
+  height: 150px;
   background: repeating-conic-gradient(var(--bg-elevated) 0% 25%, var(--bg-body) 0% 50%) 50% / 16px 16px;
   display: flex;
   align-items: center;
@@ -1786,13 +1969,13 @@ body.has-banner .app-shell {
 .item-thumb.community-thumb {
   padding: 0;
   background: var(--bg-elevated);
-  height: 210px;
+  height: 205px;
 }
 
 .item-thumb.product-thumb {
   background: #ffffff;
   padding: 10px;
-  height: 160px;
+  height: 155px;
 }
 
 .item-thumb img {
@@ -1809,8 +1992,8 @@ body.has-banner .app-shell {
 }
 
 .thumb-placeholder {
-  width: 46px;
-  height: 46px;
+  width: 44px;
+  height: 44px;
   border-radius: 12px;
   background: var(--accent-soft);
   color: var(--accent);
@@ -1820,7 +2003,7 @@ body.has-banner .app-shell {
 }
 
 .item-body {
-  padding: 11px 12px;
+  padding: 10px 11px;
   display: flex;
   flex-direction: column;
   gap: 5px;
@@ -1840,7 +2023,7 @@ body.has-banner .app-shell {
   font-weight: 700;
   font-size: 0.9rem;
   line-height: 1.3;
-  word-break: break-word;
+  overflow-wrap: break-word;
   min-width: 0;
   color: var(--heading-color);
 }
@@ -1849,7 +2032,7 @@ body.has-banner .app-shell {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  word-break: normal;
+  overflow-wrap: normal;
 }
 
 .item-badge {
@@ -1870,6 +2053,7 @@ body.has-banner .app-shell {
   align-items: center;
   gap: 5px;
   flex-wrap: wrap;
+  overflow-wrap: anywhere;
 }
 
 .post-desc-text {
@@ -1877,14 +2061,14 @@ body.has-banner .app-shell {
   color: var(--text-main);
   opacity: 0.9;
   line-height: 1.4;
-  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
-/* ========== 14. PRODUCT PRICING (CUSTOM COLORS) & ZOOM VIEWER MODAL ========== */
+/* ========== 15. PRODUCT PRICING & ZOOM VIEWER MODAL ========== */
 .prod-price-line {
   display: flex;
   align-items: baseline;
-  gap: 6px;
+  gap: 5px;
   flex-wrap: nowrap;
   overflow: hidden;
   margin-top: 2px;
@@ -1892,7 +2076,7 @@ body.has-banner .app-shell {
 }
 
 .prod-price-orig {
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   color: var(--prod-orig-color);
   text-decoration: line-through;
   font-family: "Outfit", "Plus Jakarta Sans", sans-serif;
@@ -1902,7 +2086,7 @@ body.has-banner .app-shell {
 }
 
 .prod-price-now {
-  font-size: 0.96rem;
+  font-size: 0.94rem;
   font-weight: 800;
   color: var(--prod-price-color);
   font-family: "Outfit", "Plus Jakarta Sans", sans-serif;
@@ -1913,7 +2097,7 @@ body.has-banner .app-shell {
 }
 
 .prod-price-now.lg {
-  font-size: 1.45rem;
+  font-size: 1.4rem;
 }
 
 .prod-discount-badge {
@@ -1930,7 +2114,7 @@ body.has-banner .app-shell {
 .pd-img-box {
   position: relative;
   width: 100%;
-  height: 240px;
+  height: 230px;
   background: #ffffff;
   border-radius: 12px;
   display: flex;
@@ -1977,8 +2161,8 @@ body.has-banner .app-shell {
 /* Fullscreen Interactive Product Image Zoom Modal */
 .zoom-backdrop {
   z-index: 290;
-  padding: 12px;
-  background: rgba(6, 8, 12, 0.9);
+  padding: 10px;
+  background: rgba(6, 8, 12, 0.92);
 }
 
 .zoom-modal-shell {
@@ -1996,7 +2180,7 @@ body.has-banner .app-shell {
 }
 
 .zoom-topbar {
-  padding: 12px 16px;
+  padding: 12px 14px;
   border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;
@@ -2006,7 +2190,7 @@ body.has-banner .app-shell {
 }
 
 .zoom-title {
-  font-size: 0.94rem;
+  font-size: 0.92rem;
   font-weight: 700;
   color: var(--heading-color);
   white-space: nowrap;
@@ -2045,35 +2229,36 @@ body.has-banner .app-shell {
 .zoom-controls-bar {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 12px 16px;
+  gap: 8px;
+  padding: 10px 12px;
   border-top: 1px solid var(--border);
   background: var(--bg-surface);
   flex-shrink: 0;
+  flex-wrap: wrap;
 }
 
 .zoom-controls-bar input[type="range"] {
   flex: 1;
-  min-width: 60px;
+  min-width: 70px;
   accent-color: var(--accent);
 }
 
 .zoom-pct-label {
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 800;
   font-family: "Outfit", "Plus Jakarta Sans", sans-serif;
   font-variant-numeric: tabular-nums;
-  min-width: 44px;
+  min-width: 42px;
   text-align: center;
   color: var(--heading-color);
 }
 
 .pd-title {
-  font-size: 1.18rem;
+  font-size: 1.15rem;
   font-weight: 800;
   line-height: 1.35;
   margin-bottom: 8px;
-  word-break: break-word;
+  overflow-wrap: break-word;
 }
 
 .pd-price-row {
@@ -2100,15 +2285,15 @@ body.has-banner .app-shell {
   text-decoration: none;
 }
 
-/* ========== 15. CARD SOCIAL BAR & PNG DISCLAIMER ========== */
+/* ========== 16. CARD SOCIAL BAR & PNG DISCLAIMER ========== */
 .card-social-bar {
   margin-top: auto;
-  padding-top: 8px;
+  padding-top: 7px;
   border-top: 1px solid var(--border);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
   gap: 6px;
 }
@@ -2120,14 +2305,14 @@ body.has-banner .app-shell {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 700;
   cursor: pointer;
 }
 
 .social-action-btn svg {
-  width: 15px;
-  height: 15px;
+  width: 14px;
+  height: 14px;
 }
 
 .social-action-btn.liked {
@@ -2135,35 +2320,37 @@ body.has-banner .app-shell {
 }
 
 .png-disclaimer-card {
-  margin-top: 26px;
+  margin-top: 24px;
   background: var(--bg-surface);
   border: 1px solid var(--border);
   border-left: 4px solid var(--accent);
   border-radius: 12px;
-  padding: 16px;
+  padding: 14px;
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: 11px;
+  min-width: 0;
 }
 
 .png-disclaimer-card svg {
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   color: var(--accent);
   flex-shrink: 0;
   margin-top: 2px;
 }
 
 .png-disclaimer-card h4 {
-  font-size: 0.94rem;
+  font-size: 0.92rem;
   font-weight: 800;
   margin-bottom: 4px;
 }
 
 .png-disclaimer-card p {
-  font-size: 0.83rem;
+  font-size: 0.82rem;
   color: var(--text-muted);
-  line-height: 1.55;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 .png-disclaimer-card a {
@@ -2172,7 +2359,7 @@ body.has-banner .app-shell {
   text-decoration: none;
 }
 
-/* ========== 16. POST & MOD DETAIL MODALS ========== */
+/* ========== 17. POST & MOD DETAIL MODALS ========== */
 .modal.modal-lg {
   max-width: 680px;
 }
@@ -2243,7 +2430,7 @@ body.has-banner .app-shell {
 
 .mod-download-btns {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
@@ -2251,10 +2438,10 @@ body.has-banner .app-shell {
   background: var(--modrinth);
   color: #052010;
   text-decoration: none;
-  padding: 9px 15px;
+  padding: 9px 14px;
   border-radius: 10px;
   font-weight: 800;
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -2264,10 +2451,10 @@ body.has-banner .app-shell {
   background: var(--curseforge);
   color: #fff;
   text-decoration: none;
-  padding: 9px 15px;
+  padding: 9px 14px;
   border-radius: 10px;
   font-weight: 800;
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -2293,13 +2480,13 @@ body.has-banner .app-shell {
   border-radius: 9px;
   padding: 9px 12px;
   font-size: 0.85rem;
-  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
-/* ========== 17. CANVAS CROPPER MODAL ========== */
+/* ========== 18. CANVAS CROPPER MODAL ========== */
 .crop-stage {
-  width: 260px;
-  height: 260px;
+  width: min(260px, 100%);
+  aspect-ratio: 1 / 1;
   margin: 0 auto 14px;
   border-radius: 14px;
   overflow: hidden;
@@ -2334,26 +2521,28 @@ body.has-banner .app-shell {
   accent-color: var(--accent);
 }
 
-/* ========== 18. POLLS, PROFILE BANNER, XP BAR, COLLECTIONS & SETTINGS ========== */
+/* ========== 19. POLLS, PROFILE BANNER, 3x3 XP BAR, COLLECTIONS & SETTINGS ========== */
 .polls-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
-  gap: 16px;
+  gap: 14px;
 }
 
 .poll-card {
   background: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: 14px;
-  padding: 18px;
+  padding: 16px;
   display: flex;
   flex-direction: column;
   gap: 12px;
+  min-width: 0;
 }
 
 .poll-question {
-  font-size: 1.02rem;
+  font-size: 1rem;
   font-weight: 800;
+  overflow-wrap: break-word;
 }
 
 .poll-options {
@@ -2369,7 +2558,7 @@ body.has-banner .app-shell {
   background: var(--bg-elevated);
   color: var(--text-main);
   border-radius: 11px;
-  padding: 11px 14px;
+  padding: 11px 12px;
   cursor: pointer;
   overflow: hidden;
   text-align: left;
@@ -2393,7 +2582,7 @@ body.has-banner .app-shell {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
 }
 
 .poll-option-left {
@@ -2403,9 +2592,13 @@ body.has-banner .app-shell {
   min-width: 0;
 }
 
+.poll-option-left span {
+  overflow-wrap: anywhere;
+}
+
 .poll-opt-img {
-  width: 44px;
-  height: 44px;
+  width: 42px;
+  height: 42px;
   border-radius: 8px;
   object-fit: cover;
   flex-shrink: 0;
@@ -2420,7 +2613,9 @@ body.has-banner .app-shell {
 .poll-footer {
   display: flex;
   justify-content: space-between;
-  font-size: 0.8rem;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.78rem;
   color: var(--text-muted);
   padding-top: 8px;
   border-top: 1px solid var(--border);
@@ -2432,13 +2627,14 @@ body.has-banner .app-shell {
   border: 1px solid var(--border);
   border-radius: 16px;
   overflow: hidden;
-  margin-bottom: 18px;
+  margin-bottom: 16px;
+  min-width: 0;
 }
 
 .profile-banner-wrap {
   position: relative;
   width: 100%;
-  height: 155px;
+  height: 150px;
   background:
     radial-gradient(circle at 80% 30%, rgba(0, 194, 255, 0.22), transparent 55%),
     var(--bg-elevated);
@@ -2459,12 +2655,12 @@ body.has-banner .app-shell {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: rgba(16, 18, 24, 0.82);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(16, 18, 24, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.22);
   color: #f1f5f9;
-  padding: 6px 11px;
+  padding: 6px 10px;
   border-radius: 9px;
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 700;
   cursor: pointer;
   backdrop-filter: blur(4px);
@@ -2481,25 +2677,25 @@ body.has-banner .app-shell {
 }
 
 .profile-hero-body {
-  padding: 0 20px 20px;
+  padding: 0 18px 18px;
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 16px;
+  gap: 14px;
   flex-wrap: wrap;
 }
 
 .profile-hero-left {
   display: flex;
   align-items: flex-end;
-  gap: 15px;
+  gap: 14px;
   flex: 1;
-  min-width: 220px;
+  min-width: 0;
 }
 
 .profile-avatar-lg {
-  width: 86px;
-  height: 86px;
+  width: 84px;
+  height: 84px;
   margin-top: -40px;
   position: relative;
   z-index: 2;
@@ -2511,7 +2707,7 @@ body.has-banner .app-shell {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.9rem;
+  font-size: 1.85rem;
   font-weight: 800;
   overflow: hidden;
   flex-shrink: 0;
@@ -2527,54 +2723,62 @@ body.has-banner .app-shell {
 .profile-hero-info {
   padding-top: 10px;
   min-width: 0;
+  flex: 1;
 }
 
 .profile-username-tag {
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   color: var(--text-muted);
   margin: 2px 0 4px;
+  overflow-wrap: anywhere;
 }
 
 .profile-bio {
   color: var(--text-muted);
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   margin-bottom: 7px;
-  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 .profile-stats {
   display: flex;
-  gap: 8px;
-  font-size: 0.82rem;
+  gap: 7px;
+  font-size: 0.8rem;
   font-weight: 700;
   color: var(--accent);
   flex-wrap: wrap;
 }
 
-/* XP & Level Progress Bar Card */
+/* XP & Level Progress Bar Card + Symmetric 3x3 Earn Grid */
 .xp-card {
   background: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: 16px;
-  padding: 18px 20px;
-  margin-bottom: 24px;
+  padding: 16px;
+  margin-bottom: 22px;
   display: flex;
   flex-direction: column;
   gap: 12px;
+  min-width: 0;
 }
 
 .xp-top-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
 }
 
 .xp-level-wrap {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 11px;
+  min-width: 0;
+  flex: 1;
+}
+
+.xp-rank-meta {
   min-width: 0;
 }
 
@@ -2583,29 +2787,31 @@ body.has-banner .app-shell {
   border: 1px solid var(--accent);
   color: var(--accent);
   font-family: "Outfit", "Plus Jakarta Sans", sans-serif;
-  font-size: 0.92rem;
+  font-size: 0.9rem;
   font-weight: 800;
-  padding: 8px 13px;
+  padding: 8px 12px;
   border-radius: 10px;
   letter-spacing: 0.03em;
   white-space: nowrap;
+  flex-shrink: 0;
   transition: transform 0.25s ease, background 0.25s ease;
 }
 
 .xp-level-badge.level-up-pop {
-  transform: scale(1.12);
+  transform: scale(1.1);
   background: var(--accent);
   color: var(--accent-text);
 }
 
 .xp-rank-name {
-  font-size: 1rem;
+  font-size: 0.98rem;
   font-weight: 800;
   color: var(--heading-color);
+  overflow-wrap: break-word;
 }
 
 .xp-sub-text {
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   color: var(--text-muted);
 }
 
@@ -2613,18 +2819,19 @@ body.has-banner .app-shell {
   text-align: right;
   font-family: "Outfit", "Plus Jakarta Sans", sans-serif;
   font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
 }
 
 .xp-numbers strong {
   display: block;
-  font-size: 1.05rem;
+  font-size: 1rem;
   font-weight: 800;
   color: var(--accent);
 }
 
 .xp-numbers span {
   display: block;
-  font-size: 0.76rem;
+  font-size: 0.74rem;
   color: var(--text-muted);
 }
 
@@ -2645,42 +2852,56 @@ body.has-banner .app-shell {
   transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* Exact 3x3 Grid on Desktop AND Mobile — zero uneven 2-2 rows or right-edge cutoff */
 .xp-earn-row {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
-  padding-top: 4px;
+  width: 100%;
+  padding-top: 2px;
 }
 
-.xp-earn-row span {
-  display: inline-flex;
+.xp-earn-chip {
+  display: flex;
   align-items: center;
+  justify-content: center;
   gap: 5px;
-  font-size: 0.74rem;
-  font-weight: 600;
+  font-size: 0.75rem;
+  font-weight: 700;
   color: var(--text-muted);
   background: var(--bg-elevated);
   border: 1px solid var(--border);
-  padding: 4px 9px;
-  border-radius: 999px;
+  padding: 7px 6px;
+  border-radius: 9px;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
 }
 
-.xp-earn-row svg {
+.xp-earn-chip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.xp-earn-chip svg {
   width: 13px;
   height: 13px;
   color: var(--accent);
+  flex-shrink: 0;
 }
 
 .profile-section-block {
-  margin-bottom: 26px;
+  margin-bottom: 24px;
+  min-width: 0;
 }
 
 .collection-block {
   background: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 16px;
+  padding: 14px;
   margin-bottom: 16px;
+  min-width: 0;
 }
 
 .collection-block-header {
@@ -2698,16 +2919,19 @@ body.has-banner .app-shell {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
 }
 
 .collection-title-wrap svg {
   color: var(--accent);
   width: 20px;
+  flex-shrink: 0;
 }
 
 .collection-actions {
   display: flex;
   gap: 8px;
+  flex-shrink: 0;
 }
 
 .picker-list {
@@ -2723,10 +2947,11 @@ body.has-banner .app-shell {
   border: 1px solid var(--border);
   background: var(--bg-elevated);
   color: var(--text-main);
-  padding: 10px 14px;
+  padding: 10px 12px;
   border-radius: 10px;
   display: flex;
   justify-content: space-between;
+  gap: 8px;
   cursor: pointer;
   font-weight: 600;
 }
@@ -2740,6 +2965,7 @@ body.has-banner .app-shell {
 .inline-form {
   display: flex;
   gap: 8px;
+  min-width: 0;
 }
 
 .inline-form input {
@@ -2764,13 +2990,23 @@ body.has-banner .app-shell {
 .btn-icon-sm {
   border: none;
   border-radius: 10px;
-  padding: 9px 14px;
-  font-size: 0.88rem;
+  padding: 9px 13px;
+  font-size: 0.86rem;
   font-weight: 700;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  justify-content: center;
+  gap: 6px;
   cursor: pointer;
+  flex-shrink: 0;
+}
+
+.btn-primary svg,
+.btn-secondary svg,
+.btn-danger svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
 }
 
 .btn-primary {
@@ -2798,6 +3034,11 @@ body.has-banner .app-shell {
   padding: 5px 8px;
   font-size: 0.76rem;
   border-radius: 8px;
+}
+
+.btn-icon-sm svg {
+  width: 14px;
+  height: 14px;
 }
 
 .btn-icon-sm.danger:hover {
@@ -2829,27 +3070,30 @@ body.has-banner .app-shell {
   background: var(--bg-surface);
   border: 1px dashed var(--border);
   border-radius: var(--radius);
-  padding: 26px 16px;
+  padding: 24px 14px;
   text-align: center;
   color: var(--text-muted);
   grid-column: 1 / -1;
 }
 
+/* Settings Layout (5 Tabs + 20 Mobile-Safe Rows) */
 .settings-layout {
   display: grid;
-  grid-template-columns: 210px minmax(0, 1fr);
-  gap: 18px;
+  grid-template-columns: 215px minmax(0, 1fr);
+  gap: 16px;
   align-items: start;
+  min-width: 0;
 }
 
 .settings-nav {
   background: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 10px;
+  padding: 8px;
   display: flex;
   flex-direction: column;
   gap: 4px;
+  min-width: 0;
 }
 
 .settings-tab {
@@ -2861,15 +3105,18 @@ body.has-banner .app-shell {
   border-radius: 8px;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
+  font-size: 0.88rem;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
+  flex-shrink: 0;
+  text-align: left;
 }
 
 .settings-tab svg {
-  width: 17px;
-  height: 17px;
+  width: 16px;
+  height: 16px;
   flex-shrink: 0;
 }
 
@@ -2882,12 +3129,14 @@ body.has-banner .app-shell {
   background: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 20px;
+  padding: 18px;
   min-width: 0;
+  max-width: 100%;
 }
 
 .settings-panel {
   display: none;
+  min-width: 0;
 }
 
 .settings-panel.active {
@@ -2896,8 +3145,9 @@ body.has-banner .app-shell {
 
 .panel-desc {
   color: var(--text-muted);
-  font-size: 0.88rem;
-  margin-bottom: 16px;
+  font-size: 0.86rem;
+  margin-bottom: 14px;
+  line-height: 1.45;
 }
 
 .account-info-card {
@@ -2927,9 +3177,9 @@ body.has-banner .app-shell {
 }
 
 .signed-email {
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   font-weight: 600;
-  word-break: break-all;
+  overflow-wrap: anywhere;
 }
 
 .manage-row,
@@ -2937,15 +3187,32 @@ body.has-banner .app-shell {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
-  padding: 14px 0;
+  gap: 12px;
+  padding: 13px 0;
   border-top: 1px solid var(--border);
+  min-width: 0;
+}
+
+.manage-row > div,
+.setting-row > div {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.manage-row h4,
+.setting-row h4 {
+  font-size: 0.9rem;
+  font-weight: 700;
+  margin-bottom: 2px;
+  overflow-wrap: break-word;
 }
 
 .manage-row p,
 .setting-row p {
-  font-size: 0.84rem;
+  font-size: 0.8rem;
   color: var(--text-muted);
+  line-height: 1.4;
+  overflow-wrap: break-word;
 }
 
 .danger-card {
@@ -2953,11 +3220,11 @@ body.has-banner .app-shell {
   background: var(--danger-soft);
   border: 1px solid rgba(239, 68, 68, 0.35);
   border-radius: var(--radius);
-  padding: 16px;
+  padding: 14px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
+  gap: 12px;
   flex-wrap: wrap;
 }
 
@@ -2968,8 +3235,8 @@ body.has-banner .app-shell {
 .theme-options {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 210px));
-  gap: 12px;
-  margin-bottom: 16px;
+  gap: 10px;
+  margin-bottom: 14px;
 }
 
 .theme-options.disabled {
@@ -2981,7 +3248,7 @@ body.has-banner .app-shell {
   background: var(--bg-elevated);
   border: 2px solid var(--border);
   border-radius: var(--radius);
-  padding: 12px;
+  padding: 11px;
   cursor: pointer;
   text-align: left;
   color: var(--text-main);
@@ -2992,28 +3259,29 @@ body.has-banner .app-shell {
 }
 
 .theme-preview {
-  height: 64px;
+  height: 58px;
   border-radius: 8px;
-  padding: 10px;
+  padding: 9px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
   margin-bottom: 8px;
 }
 
 .dark-preview { background: #14161a; }
-.dark-preview span { height: 9px; border-radius: 4px; background: #2c313d; width: 70%; }
+.dark-preview span { height: 8px; border-radius: 4px; background: #2c313d; width: 70%; }
 .dark-preview span:last-child { width: 45%; background: #00c2ff; }
 
 .light-preview { background: #f1f5f9; }
-.light-preview span { height: 9px; border-radius: 4px; background: #cbd5e1; width: 70%; }
+.light-preview span { height: 8px; border-radius: 4px; background: #cbd5e1; width: 70%; }
 .light-preview span:last-child { width: 45%; background: #0284c7; }
 
 .theme-label {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   font-weight: 700;
+  font-size: 0.88rem;
 }
 
 .switch {
@@ -3086,9 +3354,10 @@ body.has-banner .app-shell {
   background: var(--accent-soft);
 }
 
-/* ========== 19. FORMS, MODALS & AUTH CARD ========== */
+/* ========== 20. FORMS, MODALS & AUTH CARD ========== */
 .form-group {
   margin-bottom: 14px;
+  min-width: 0;
 }
 
 .form-group label {
@@ -3124,7 +3393,7 @@ body.has-banner .app-shell {
   display: none;
   align-items: center;
   justify-content: center;
-  padding: 14px;
+  padding: 12px;
   z-index: 250;
   overflow-y: auto;
 }
@@ -3152,6 +3421,7 @@ body.has-banner .app-shell {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   flex-shrink: 0;
 }
 
@@ -3165,6 +3435,7 @@ body.has-banner .app-shell {
   justify-content: center;
   padding: 4px;
   border-radius: 8px;
+  flex-shrink: 0;
 }
 
 .icon-close:hover {
@@ -3175,6 +3446,7 @@ body.has-banner .app-shell {
 .modal-body {
   padding: 16px;
   overflow-y: auto;
+  min-width: 0;
 }
 
 .modal-text {
@@ -3182,6 +3454,7 @@ body.has-banner .app-shell {
   font-size: 0.9rem;
   line-height: 1.5;
   margin-bottom: 12px;
+  overflow-wrap: break-word;
 }
 
 .modal-footer {
@@ -3200,7 +3473,7 @@ body.has-banner .app-shell {
 
 .png-modal-preview,
 .preview-box {
-  height: 195px;
+  height: 190px;
   background: repeating-conic-gradient(var(--bg-elevated) 0% 25%, var(--bg-body) 0% 50%) 50% / 18px 18px;
   border: 1px dashed var(--border);
   border-radius: 10px;
@@ -3230,7 +3503,7 @@ body.has-banner .app-shell {
   background: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: 16px;
-  padding: 24px 20px;
+  padding: 24px 18px;
   box-shadow: var(--shadow);
 }
 
@@ -3257,7 +3530,7 @@ body.has-banner .app-shell {
 }
 
 .auth-header h1 {
-  font-size: 1.25rem;
+  font-size: 1.22rem;
   font-weight: 800;
   margin-bottom: 4px;
 }
@@ -3284,7 +3557,7 @@ body.has-banner .app-shell {
   color: var(--text-main);
   padding: 10px;
   border-radius: 10px;
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   font-weight: 700;
   display: flex;
   align-items: center;
@@ -3367,7 +3640,7 @@ body.has-banner .app-shell {
   color: var(--text-main);
   padding: 11px 38px;
   border-radius: 10px;
-  font-size: 0.92rem;
+  font-size: 16px;
   outline: none;
 }
 
@@ -3441,13 +3714,13 @@ body.has-banner .app-shell {
   color: var(--text-muted);
 }
 
-/* ========== 20. SMOOTH SCROLL-TO-TOP ARROW & TOAST ========== */
+/* ========== 21. SMOOTH SCROLL-TO-TOP ARROW & TOAST ========== */
 .scroll-top-btn {
   position: fixed;
-  right: 16px;
-  bottom: 20px;
-  width: 44px;
-  height: 44px;
+  right: 14px;
+  bottom: 18px;
+  width: 42px;
+  height: 42px;
   border-radius: 50%;
   background: var(--accent);
   color: var(--accent-text);
@@ -3466,8 +3739,8 @@ body.has-banner .app-shell {
 }
 
 .scroll-top-btn svg {
-  width: 20px;
-  height: 20px;
+  width: 19px;
+  height: 19px;
 }
 
 .toast {
@@ -3478,15 +3751,15 @@ body.has-banner .app-shell {
   background: var(--bg-elevated);
   border: 1px solid var(--accent);
   color: var(--text-main);
-  padding: 11px 18px;
+  padding: 10px 16px;
   border-radius: 10px;
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   font-weight: 600;
   opacity: 0;
   pointer-events: none;
   transition: all 0.22s;
   z-index: 320;
-  max-width: calc(100vw - 32px);
+  max-width: calc(100vw - 24px);
   text-align: center;
 }
 
@@ -3495,7 +3768,7 @@ body.has-banner .app-shell {
   transform: translateX(-50%) translateY(0);
 }
 
-/* ========== 21. RESPONSIVE BREAKPOINTS ========== */
+/* ========== 22. RESPONSIVE BREAKPOINTS (MOBILE SAFE) ========== */
 @media (max-width: 1080px) {
   .topbar-nav {
     display: none;
@@ -3520,7 +3793,7 @@ body.has-banner .app-shell {
     pointer-events: auto;
   }
   .main-content {
-    padding: 16px 12px 84px;
+    padding: 14px 10px 84px;
   }
   .settings-layout {
     grid-template-columns: 1fr;
@@ -3528,6 +3801,14 @@ body.has-banner .app-shell {
   .settings-nav {
     flex-direction: row;
     overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .settings-nav::-webkit-scrollbar {
+    display: none;
+  }
+  .settings-content {
+    padding: 14px 12px;
   }
   .mod-modal-top {
     grid-template-columns: 1fr;
@@ -3535,27 +3816,67 @@ body.has-banner .app-shell {
 }
 
 @media (max-width: 640px) {
+  .topbar {
+    padding: 0 8px;
+    gap: 6px;
+  }
+  .topbar-left {
+    gap: 6px;
+  }
+  .menu-toggle-btn {
+    width: 34px;
+    height: 34px;
+  }
+  .brand-logo-img {
+    width: 24px;
+    height: 24px;
+  }
+  .brand-name {
+    font-size: 0.92rem;
+  }
+  .topbar-actions {
+    gap: 5px;
+  }
+  .upload-btn-text {
+    display: none;
+  }
+  .btn-upload {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    justify-content: center;
+  }
+  .icon-circle-btn {
+    width: 34px;
+    height: 34px;
+  }
+  .profile-btn {
+    width: 34px;
+    height: 34px;
+    font-size: 0.86rem;
+  }
+
   .hub-hero {
-    min-height: 220px;
+    min-height: 215px;
   }
   .hub-hero-content {
-    padding: 24px 18px;
+    padding: 22px 16px;
   }
   .hub-hero-title {
-    font-size: 1.7rem;
+    font-size: 1.6rem;
   }
   .hub-hero-subtitle {
-    font-size: 0.86rem;
+    font-size: 0.84rem;
     margin-bottom: 14px;
   }
   .products-hero {
-    min-height: 130px;
+    min-height: 126px;
   }
   .products-hero-content {
-    padding: 20px 16px;
+    padding: 18px 15px;
   }
   .products-hero-content h1 {
-    font-size: 1.4rem;
+    font-size: 1.35rem;
   }
   .hub-quick-cats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -3565,25 +3886,25 @@ body.has-banner .app-shell {
     grid-column: span 2;
   }
   .hub-cat-card {
-    padding: 11px 10px;
+    padding: 10px 9px;
   }
   .hub-cat-icon {
     width: 34px;
     height: 34px;
   }
 
-  /* Strict 3-Column Mobile Cards (Instagram WebView Safe) */
+  /* Strict 3-Column Mobile Cards (Zero Overflow) */
   .cards-grid.mobile-3-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
+    gap: 7px;
   }
   .mobile-3-grid .item-thumb {
-    height: 92px;
-    padding: 6px;
+    height: 88px;
+    padding: 5px;
   }
   .mobile-3-grid .item-thumb.product-thumb {
-    height: 96px;
-    padding: 6px;
+    height: 92px;
+    padding: 5px;
   }
   .mobile-3-grid .card-save-top {
     top: 4px;
@@ -3596,6 +3917,12 @@ body.has-banner .app-shell {
     width: 12px;
     height: 12px;
   }
+  .mobile-3-grid .card-discount-pill {
+    top: 4px;
+    left: 4px;
+    font-size: 0.54rem;
+    padding: 1px 4px;
+  }
   .mobile-3-grid .featured-ribbon {
     top: 4px;
     left: 4px;
@@ -3603,31 +3930,31 @@ body.has-banner .app-shell {
     padding: 2px 4px;
   }
   .mobile-3-grid .item-body {
-    padding: 7px 6px;
+    padding: 6px 5px;
     gap: 3px;
   }
   .mobile-3-grid .item-title {
-    font-size: 0.72rem;
+    font-size: 0.71rem;
   }
   .mobile-3-grid .item-sub,
   .mobile-3-grid .card-social-bar {
-    font-size: 0.65rem;
+    font-size: 0.64rem;
   }
   .mobile-3-grid .prod-price-orig {
-    font-size: 0.62rem;
+    font-size: 0.6rem;
   }
   .mobile-3-grid .prod-price-now {
-    font-size: 0.78rem;
+    font-size: 0.76rem;
   }
   .mobile-3-grid .item-badge {
     display: none;
   }
 
   .profile-banner-wrap {
-    height: 120px;
+    height: 118px;
   }
   .profile-hero-body {
-    padding: 0 14px 16px;
+    padding: 0 12px 14px;
   }
   .profile-hero-left {
     flex-direction: column;
@@ -3635,43 +3962,50 @@ body.has-banner .app-shell {
     gap: 6px;
   }
   .profile-avatar-lg {
-    width: 74px;
-    height: 74px;
+    width: 72px;
+    height: 72px;
     margin-top: -36px;
   }
   .profile-hero-info {
     padding-top: 2px;
   }
+
+  /* XP Card & Exact 3x3 Mobile Chips */
   .xp-card {
-    padding: 14px;
+    padding: 13px 11px;
+    gap: 10px;
   }
   .xp-numbers {
     text-align: left;
     width: 100%;
   }
-}
-
-@media (max-width: 520px) {
-  .topbar {
-    padding: 0 10px;
+  .xp-earn-row {
     gap: 6px;
   }
+  .xp-earn-chip {
+    font-size: 0.67rem;
+    padding: 6px 4px;
+    gap: 4px;
+  }
+  .xp-earn-chip svg {
+    width: 11px;
+    height: 11px;
+  }
+}
+
+@media (max-width: 420px) {
   .brand-logo-img {
-    width: 26px;
-    height: 26px;
-  }
-  .brand-name {
-    font-size: 0.96rem;
-  }
-  .upload-btn-text {
     display: none;
   }
-  .btn-upload {
-    padding: 8px 9px;
+  .brand-name {
+    font-size: 0.88rem;
   }
-  .icon-circle-btn {
-    width: 34px;
-    height: 34px;
+  .menu-toggle-btn,
+  .icon-circle-btn,
+  .btn-upload,
+  .profile-btn {
+    width: 32px;
+    height: 32px;
   }
   .theme-options,
   .polls-grid {
@@ -3683,5 +4017,18 @@ body.has-banner .app-shell {
   .sl-newsletter-form .btn-primary {
     width: 100%;
     justify-content: center;
+  }
+}
+
+@media (max-width: 360px) {
+  .pd-actions-grid {
+    grid-template-columns: 1fr;
+  }
+  .xp-earn-chip {
+    font-size: 0.62rem;
+    padding: 5px 3px;
+  }
+  .manage-row {
+    flex-wrap: wrap;
   }
 }
