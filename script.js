@@ -1,6 +1,7 @@
 /* ==========================================================================
    MINECRAFTHANGOUT — MAIN WEBSITE SCRIPT (script.js)
    Firebase v10.12.2 Modular SDK | Vanilla JavaScript
+   Safe Defer Icons | 20 Working Settings Features | Blue Tick Only | 9x XP
    ========================================================================== */
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -12,7 +13,7 @@ import {
   signOut,
   onAuthStateChanged,
   sendPasswordResetEmail,
-  updateEmail,
+  verifyBeforeUpdateEmail,
   updatePassword,
   deleteUser
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -107,6 +108,74 @@ const DEFAULT_PRODUCTS_HERO = {
   productsHeroOverlay: 0.62
 };
 
+// 20 Settings Features (17 toggles + 3 action buttons)
+const FEATURE_TOGGLE_KEYS = [
+  "compactCards",
+  "reduceMotion",
+  "highContrast",
+  "largeFont",
+  "showAuthor",
+  "dataSaver",
+  "newTabLinks",
+  "showScrollTop",
+  "enableNotifs",
+  "soundFx",
+  "haptics",
+  "showXpBar",
+  "xpToasts",
+  "searchHistory",
+  "cardDiscount",
+  "autoCloseNav",
+  "analyticsOptOut"
+];
+
+const ALL_FEATURE_KEYS = [
+  ...FEATURE_TOGGLE_KEYS,
+  "exportMyData",
+  "clearLocalCache",
+  "resetAllSettings"
+];
+
+const FEATURE_CHECKBOX_IDS = {
+  compactCards: "featCompactCards",
+  reduceMotion: "featReduceMotion",
+  highContrast: "featHighContrast",
+  largeFont: "featLargeFont",
+  showAuthor: "featShowAuthor",
+  dataSaver: "featDataSaver",
+  newTabLinks: "featNewTabLinks",
+  showScrollTop: "featShowScrollTop",
+  enableNotifs: "featEnableNotifs",
+  soundFx: "featSoundFx",
+  haptics: "featHaptics",
+  showXpBar: "featShowXpBar",
+  xpToasts: "featXpToasts",
+  searchHistory: "featSearchHistory",
+  cardDiscount: "featCardDiscount",
+  autoCloseNav: "featAutoCloseNav",
+  analyticsOptOut: "featAnalyticsOptOut"
+};
+
+const DEFAULT_USER_PREFS = {
+  compactCards: false,
+  reduceMotion: false,
+  highContrast: false,
+  largeFont: false,
+  showAuthor: true,
+  dataSaver: false,
+  newTabLinks: true,
+  showScrollTop: true,
+  enableNotifs: true,
+  soundFx: false,
+  haptics: true,
+  showXpBar: true,
+  xpToasts: true,
+  searchHistory: true,
+  cardDiscount: false,
+  autoCloseNav: true,
+  analyticsOptOut: false
+};
+
 const SL_FONT_MAP = {
   "Plus Jakarta Sans": '"Plus Jakarta Sans", sans-serif',
   "Inter": '"Inter", sans-serif',
@@ -117,13 +186,13 @@ const SL_FONT_MAP = {
   "JetBrains Mono": '"JetBrains Mono", monospace'
 };
 
-const OWNER_BADGE_INLINE = `
-  <span class="owner-badges">
-    <svg class="blue-tick" viewBox="0 0 24 24" width="15" height="15" aria-label="Verified">
+// Verified Blue Tick ONLY (no OWNER pill)
+const VERIFIED_BADGE_INLINE = `
+  <span class="verified-wrap" aria-label="Verified">
+    <svg class="blue-tick" viewBox="0 0 24 24" width="15" height="15">
       <circle cx="12" cy="12" r="10" fill="#00c2ff"></circle>
       <path d="M8.5 12.5l2.2 2.2 4.8-5" stroke="#07131a" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"></path>
     </svg>
-    <span class="owner-pill" style="font-size:0.6rem;padding:2px 6px;">OWNER</span>
   </span>
 `;
 
@@ -131,10 +200,23 @@ const app = initializeApp(firebaseConfig);
 try { getAnalytics(app); } catch {}
 const auth = getAuth(app);
 const db = getFirestore(app);
-lucide.createIcons();
 
 /* ==========================================================================
-   2. GLOBAL APP STATE
+   2. SAFE ICON & FEEDBACK HELPERS
+   ========================================================================== */
+function refreshIcons() {
+  try {
+    if (window.lucide && typeof window.lucide.createIcons === "function") {
+      window.lucide.createIcons();
+    }
+  } catch {}
+}
+
+document.addEventListener("DOMContentLoaded", refreshIcons);
+window.addEventListener("load", refreshIcons);
+
+/* ==========================================================================
+   3. GLOBAL APP STATE
    ========================================================================== */
 let currentUser = null;
 let authResolved = false;
@@ -142,7 +224,7 @@ let pendingAction = null;
 let extraAdminEmails = [];
 let maxUploadKb = 700;
 
-// Live Firestore collections & config
+// Live Firestore collections & configs
 let liveMods = [];
 let liveUploads = [];
 let liveProducts = [];
@@ -150,6 +232,16 @@ let livePolls = [];
 let liveSocialLinks = [];
 let liveMainConfig = {};
 let liveCustomizeConfig = {};
+
+// Admin master controls for the 20 Settings features
+let adminFeaturesControl = {
+  enabled: ALL_FEATURE_KEYS.reduce((acc, k) => { acc[k] = true; return acc; }, {}),
+  defaults: { ...DEFAULT_USER_PREFS }
+};
+
+// User's local overrides (from localStorage mh_user_prefs)
+let userPrefOverrides = loadUserPrefOverrides();
+let effectivePrefs = { ...DEFAULT_USER_PREFS };
 
 // Social Links profile defaults
 let socialProfile = {
@@ -182,7 +274,7 @@ let deletingPostId = null;
 let activeModEdition = "Bedrock";
 const modSearchByEdition = { Bedrock: "", Java: "" };
 
-// Active section tracking (for refresh persistence)
+// Active section tracking
 let activeSectionName = "home";
 
 // Unsaved form dirty-state tracking
@@ -197,15 +289,15 @@ const GUARDED_FORM_MODALS = {
 };
 
 /* ==========================================================================
-   3. SECURITY, FORMATTING & UTILITY HELPERS
+   4. SECURITY, FORMATTING, AUDIO & HAPTIC HELPERS
    ========================================================================== */
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, (ch) => ({
     "&": "&",
     "<": "<",
     ">": ">",
-    '"': "",
-    "": ""
+    '"': """,
+    "'": "'"
   }[ch]));
 }
 
@@ -324,8 +416,40 @@ function hexToRgba(hex, alpha = 0.14) {
   return `rgba(${(num >> 16) & 255}, ${(num >> 8) & 255}, ${num & 255}, ${alpha})`;
 }
 
-function refreshIcons() {
-  if (window.lucide) lucide.createIcons();
+// Feature #10: Subtle UI click sound (Web Audio API — zero external assets)
+let audioCtx = null;
+function playUiClickSound(freq = 560, duration = 0.04) {
+  if (!effectivePrefs.soundFx) return;
+  try {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return;
+    if (!audioCtx) audioCtx = new AudioContextClass();
+    if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "sine";
+    osc.frequency.value = freq;
+    gain.gain.value = 0.035;
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    const now = audioCtx.currentTime;
+    osc.start(now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    osc.stop(now + duration);
+  } catch {}
+}
+
+// Feature #11: Mobile haptic tap vibration
+function triggerHaptic(ms = 12) {
+  if (!effectivePrefs.haptics) return;
+  try {
+    if (navigator.vibrate) navigator.vibrate(ms);
+  } catch {}
+}
+
+function fireTapFeedback(freq = 560) {
+  playUiClickSound(freq, 0.035);
+  triggerHaptic(10);
 }
 
 const toastEl = document.getElementById("toast");
@@ -346,7 +470,192 @@ function showBoxMsg(el, text, type) {
 }
 
 /* ==========================================================================
-   4. MODAL & UNSAVED CHANGES GUARD SYSTEM
+   5. 20 WORKING SETTINGS FEATURES + ADMIN LIVE CONTROL SYNC
+   ========================================================================== */
+function loadUserPrefOverrides() {
+  try {
+    const raw = localStorage.getItem("mh_user_prefs");
+    const parsed = raw ? JSON.parse(raw) : {};
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveUserPrefOverrides() {
+  try {
+    localStorage.setItem("mh_user_prefs", JSON.stringify(userPrefOverrides));
+  } catch {}
+}
+
+function applyExternalLinkTargets() {
+  const targetVal = effectivePrefs.newTabLinks ? "_blank" : "_self";
+  const relVal = effectivePrefs.newTabLinks ? "noopener noreferrer" : "";
+
+  const ids = ["pdBuyNowBtn", "btnModrinth", "btnCurseforge", "announcementLink"];
+  ids.forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.target = targetVal;
+    if (relVal) el.setAttribute("rel", relVal);
+    else el.removeAttribute("rel");
+  });
+
+  document.querySelectorAll(".sl-social-icon, .sl-link-card").forEach((a) => {
+    const href = a.getAttribute("href") || "";
+    if (href.startsWith("#") || href.startsWith("mailto:")) return;
+    a.target = targetVal;
+    if (relVal) a.setAttribute("rel", relVal);
+    else a.removeAttribute("rel");
+  });
+}
+
+function computeAndApplyAllFeatures() {
+  const enabledMap = adminFeaturesControl.enabled || {};
+  const defaultMap = adminFeaturesControl.defaults || {};
+
+  // Compute effective toggle states respecting Admin master control
+  FEATURE_TOGGLE_KEYS.forEach((key) => {
+    const isVisibleToUser = enabledMap[key] !== false;
+    const adminDefault = typeof defaultMap[key] === "boolean" ? defaultMap[key] : DEFAULT_USER_PREFS[key];
+    const hasOverride = Object.prototype.hasOwnProperty.call(userPrefOverrides, key);
+
+    effectivePrefs[key] = isVisibleToUser
+      ? (hasOverride ? Boolean(userPrefOverrides[key]) : adminDefault)
+      : adminDefault;
+
+    const inputEl = document.getElementById(FEATURE_CHECKBOX_IDS[key]);
+    if (inputEl) inputEl.checked = effectivePrefs[key];
+  });
+
+  // Hide/show individual feature rows inside Settings based on Admin panel
+  ALL_FEATURE_KEYS.forEach((key) => {
+    const isVisible = enabledMap[key] !== false;
+    document.querySelectorAll(`[data-feature-row="${key}"]`).forEach((row) => {
+      row.classList.toggle("hidden", !isVisible);
+    });
+  });
+
+  // Auto-hide Experience or Privacy & Data tab if Admin disabled every option inside
+  ["experience", "privacy-data"].forEach((tabId) => {
+    const panel = document.getElementById(`panel-${tabId}`);
+    const tabBtn = document.querySelector(`.settings-tab[data-settings-tab="${tabId}"]`);
+    if (!panel || !tabBtn) return;
+    const rows = Array.from(panel.querySelectorAll("[data-feature-row]"));
+    const anyVisible = rows.some((r) => !r.classList.contains("hidden"));
+    tabBtn.classList.toggle("hidden", !anyVisible);
+    if (!anyVisible && tabBtn.classList.contains("active")) {
+      document.querySelector('.settings-tab[data-settings-tab="manage-account"]')?.click();
+    }
+  });
+
+  // Apply CSS classes for Features 1–6, 8, 9, 12, 14, 15
+  document.body.classList.toggle("feat-compact-cards", effectivePrefs.compactCards);
+  document.body.classList.toggle("feat-reduce-motion", effectivePrefs.reduceMotion);
+  document.body.classList.toggle("feat-high-contrast", effectivePrefs.highContrast);
+  document.documentElement.classList.toggle("feat-large-font", effectivePrefs.largeFont);
+  document.body.classList.toggle("feat-hide-authors", !effectivePrefs.showAuthor);
+  document.body.classList.toggle("feat-data-saver", effectivePrefs.dataSaver);
+  document.body.classList.toggle("feat-hide-scroll-top", !effectivePrefs.showScrollTop);
+  document.body.classList.toggle("feat-hide-notifs", !effectivePrefs.enableNotifs);
+  document.body.classList.toggle("feat-hide-xp-bar", !effectivePrefs.showXpBar);
+  document.body.classList.toggle("feat-hide-search-history", !effectivePrefs.searchHistory);
+  document.body.classList.toggle("feat-card-discount", effectivePrefs.cardDiscount);
+
+  applyExternalLinkTargets();
+  renderSearchHistoryChips();
+}
+
+// Bind all 17 Settings checkboxes
+FEATURE_TOGGLE_KEYS.forEach((key) => {
+  const el = document.getElementById(FEATURE_CHECKBOX_IDS[key]);
+  if (!el) return;
+  el.addEventListener("change", () => {
+    userPrefOverrides[key] = el.checked;
+    saveUserPrefOverrides();
+    computeAndApplyAllFeatures();
+    fireTapFeedback(620);
+    if (key === "dataSaver") applySiteCustomize(liveCustomizeConfig);
+  });
+});
+
+// Feature #18: Export My Personal Data (JSON)
+document.getElementById("exportMyDataBtn")?.addEventListener("click", () => {
+  fireTapFeedback();
+  const payload = {
+    exportedAt: new Date().toISOString(),
+    preferences: effectivePrefs,
+    language: localStorage.getItem("mh_lang") || "en",
+    theme: localStorage.getItem("mh_theme") || "dark",
+    user: currentUser
+      ? {
+          id: currentUser.id,
+          displayName: currentUser.displayName,
+          username: currentUser.username,
+          email: currentUser.email,
+          bio: currentUser.bio || "",
+          xp: currentUser.xp || 0,
+          level: currentUser.level || 1,
+          cart: currentUser.cart || [],
+          collections: currentUser.collections || []
+        }
+      : null
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `minecrafthangout-my-data-${todayUTC()}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+  showToast("Personal data exported!");
+});
+
+// Feature #19: Clear Local Cache & Searches (keeps login & user toggles intact)
+document.getElementById("clearLocalCacheBtn")?.addEventListener("click", () => {
+  fireTapFeedback();
+  localStorage.removeItem("mh_search_history");
+  localStorage.removeItem("mh_last_notif_key");
+  localStorage.removeItem("mh_active_section");
+  localStorage.removeItem("mh_sidebar_open");
+  sessionStorage.removeItem("mh_visit_logged");
+  renderSearchHistoryChips();
+  renderNotifications();
+  showToast("Local cache & search history cleared!");
+});
+
+// Feature #20: Reset All Settings to Default
+document.getElementById("resetAllSettingsBtn")?.addEventListener("click", () => {
+  if (!window.confirm("Reset theme, language, and all 20 Settings options back to defaults?")) return;
+  fireTapFeedback();
+  userPrefOverrides = {};
+  localStorage.removeItem("mh_user_prefs");
+  localStorage.removeItem("mh_theme");
+  localStorage.removeItem("mh_use_system_theme");
+  localStorage.removeItem("mh_lang");
+  localStorage.removeItem("mh_search_history");
+
+  const sysT = document.getElementById("systemThemeToggle");
+  if (sysT) sysT.checked = false;
+  document.getElementById("themeOptions")?.classList.remove("disabled");
+  applyTheme("dark");
+
+  document.querySelectorAll('input[name="language"]').forEach((r) => {
+    r.checked = r.value === "en";
+    r.closest(".lang-option")?.classList.toggle("active", r.checked);
+  });
+
+  computeAndApplyAllFeatures();
+  showToast("All settings reset to default!");
+});
+
+// Add author visibility class to detail modals
+document.getElementById("pngPreviewAuthor")?.classList.add("card-author-line");
+document.getElementById("postDetailAuthor")?.classList.add("card-author-line");
+
+/* ==========================================================================
+   6. MODAL & UNSAVED CHANGES GUARD SYSTEM
    ========================================================================== */
 function getModalExtraState(modalId) {
   if (modalId === "editProfileModal") {
@@ -422,7 +731,7 @@ document.querySelectorAll(".modal-backdrop").forEach((backdrop) => {
 });
 
 /* ==========================================================================
-   5. PRIVACY-SAFE ANALYTICS TRACKING (NO FULL IP STORED)
+   7. PRIVACY-SAFE ANALYTICS TRACKING (RESPECTS FEATURE #17 OPT-OUT)
    ========================================================================== */
 let cachedGeo = null;
 async function getGeoLocationSafe() {
@@ -442,6 +751,7 @@ async function getGeoLocationSafe() {
 }
 
 function shouldSkipAnalytics() {
+  if (effectivePrefs.analyticsOptOut) return true;
   if (socialProfile.ignoreAdminTraffic !== false && isOwnerUser(currentUser)) return true;
   if (/bot|crawl|spider|headless|lighthouse/i.test(navigator.userAgent)) return true;
   return false;
@@ -470,7 +780,7 @@ async function trackSocialEvent(type, linkId = null) {
       [`countries.${geo.country}.${field}`]: increment(1),
       [`states.${geo.country} - ${geo.state}.${field}`]: increment(1)
     }, { merge: true });
-  } catch { /* Firestore rules might restrict writes */ }
+  } catch {}
 }
 
 async function trackSiteMetric(metric, itemId = null) {
@@ -494,7 +804,7 @@ async function trackSiteMetric(metric, itemId = null) {
     if (metric === "productClicks" && itemId) {
       await updateDoc(doc(db, "products", itemId), { clicks: increment(1) });
     }
-  } catch { /* Silent fallback until rules are updated */ }
+  } catch {}
 }
 
 function maybeTrackInitialVisit() {
@@ -504,7 +814,7 @@ function maybeTrackInitialVisit() {
 }
 
 /* ==========================================================================
-   6. LIVE ADMIN CUSTOMIZE SYNC (HOME, PRODUCTS BANNER, COLORS, TAB NAMES)
+   8. LIVE ADMIN CUSTOMIZE SYNC (HOME, PRODUCTS BANNER, COLORS, TAB NAMES)
    ========================================================================== */
 function setOptionalColorVar(root, varName, val) {
   const clean = String(val || "").trim();
@@ -520,7 +830,6 @@ function applySiteCustomize(cfg = {}) {
   liveCustomizeConfig = cfg;
   const root = document.documentElement;
 
-  // Browser tab title & icon
   document.title = cfg.tabTitle && cfg.tabTitle.trim() ? cfg.tabTitle.trim() : "MinecraftHangout";
   const fav = document.getElementById("siteFavicon");
   const logoImg = document.getElementById("brandLogoImg");
@@ -529,7 +838,6 @@ function applySiteCustomize(cfg = {}) {
   if (fav) fav.href = validFav;
   if (logoImg) logoImg.src = validFav;
 
-  // Customizable sidebar & topbar tab labels
   const customNames = cfg.tabNames && typeof cfg.tabNames === "object" ? cfg.tabNames : {};
   Object.keys(DEFAULT_TAB_LABELS).forEach((key) => {
     const labelText = String(customNames[key] || "").trim() || DEFAULT_TAB_LABELS[key];
@@ -541,7 +849,6 @@ function applySiteCustomize(cfg = {}) {
     });
   });
 
-  // Dynamic upload size limit (100KB–950KB safe for Firestore base64)
   const configuredKb = Number(cfg.maxUploadKb || 700);
   maxUploadKb = Number.isFinite(configuredKb) && configuredKb >= 100
     ? Math.min(Math.round(configuredKb), 950)
@@ -553,12 +860,12 @@ function applySiteCustomize(cfg = {}) {
     el.textContent = sizeText;
   });
 
-  // Global custom wallpaper layer
+  // Global wallpaper (respects Data Saver)
   const bgLayer = document.getElementById("customBgLayer");
   const bgOverlay = document.getElementById("customBgOverlay");
   const bgImg = cfg.bgImage || cfg.bgUrl || "";
   if (bgLayer && bgOverlay) {
-    if (isSafeImgSrc(bgImg)) {
+    if (!effectivePrefs.dataSaver && isSafeImgSrc(bgImg)) {
       bgLayer.style.backgroundImage = `url("${safeCssBgUrl(bgImg)}")`;
       bgLayer.classList.remove("hidden");
       const dim = typeof cfg.bgOverlay === "number" ? cfg.bgOverlay : 0.72;
@@ -586,7 +893,7 @@ function applySiteCustomize(cfg = {}) {
   setOptionalColorVar(root, "--bg-surface", cfg.cardColor || cfg.surfaceColor);
   setOptionalColorVar(root, "--bg-body", cfg.bodyBgColor);
 
-  // Customizable Product Price Colors (Actual Price, Cut Price, Discount Badge)
+  // Product Price Colors
   setOptionalColorVar(root, "--prod-price-color", cfg.prodPriceColor);
   setOptionalColorVar(root, "--prod-orig-color", cfg.prodOrigColor);
   if (setOptionalColorVar(root, "--prod-discount-color", cfg.prodDiscountColor)) {
@@ -595,7 +902,7 @@ function applySiteCustomize(cfg = {}) {
     root.style.removeProperty("--prod-discount-bg");
   }
 
-  // Home Gaming Hub Banner, Category Cards & Showcase Headings
+  // Home Gaming Hub Banner & Labels
   const setText = (id, value, fallback) => {
     const el = document.getElementById(id);
     if (el) el.textContent = String(value || "").trim() || fallback;
@@ -613,7 +920,7 @@ function applySiteCustomize(cfg = {}) {
   const homeBg = document.getElementById("homeHeroBg");
   const homeOv = document.getElementById("homeHeroOverlay");
   if (homeBg) {
-    homeBg.style.backgroundImage = isSafeImgSrc(cfg.homeHeroBg)
+    homeBg.style.backgroundImage = !effectivePrefs.dataSaver && isSafeImgSrc(cfg.homeHeroBg)
       ? `url("${safeCssBgUrl(cfg.homeHeroBg)}")`
       : "";
   }
@@ -632,7 +939,7 @@ function applySiteCustomize(cfg = {}) {
   setText("homeCol2Heading", cfg.homeCol2Heading, DEFAULT_HOME_CFG.homeCol2Heading);
   setText("homeCol3Heading", cfg.homeCol3Heading, DEFAULT_HOME_CFG.homeCol3Heading);
 
-  // Products Hero Banner (controlled from bottom of Admin Customize)
+  // Products Hero Banner
   const prodBg = document.getElementById("productsHeroBg");
   const prodOv = document.getElementById("productsHeroOverlay");
   const prodTitleEl = document.getElementById("productsHeroTitle");
@@ -645,7 +952,7 @@ function applySiteCustomize(cfg = {}) {
     prodSubEl.textContent = String(cfg.productsHeroSubtitle || "").trim() || DEFAULT_PRODUCTS_HERO.productsHeroSubtitle;
   }
   if (prodBg) {
-    prodBg.style.backgroundImage = isSafeImgSrc(cfg.productsHeroBg)
+    prodBg.style.backgroundImage = !effectivePrefs.dataSaver && isSafeImgSrc(cfg.productsHeroBg)
       ? `url("${safeCssBgUrl(cfg.productsHeroBg)}")`
       : "";
   }
@@ -657,7 +964,7 @@ function applySiteCustomize(cfg = {}) {
 }
 
 /* ==========================================================================
-   7. REAL-TIME FIRESTORE LISTENERS
+   9. REAL-TIME FIRESTORE LISTENERS
    ========================================================================== */
 onSnapshot(doc(db, "site_config", "main"), (snap) => {
   liveMainConfig = snap.exists() ? snap.data() : {};
@@ -687,12 +994,29 @@ onSnapshot(doc(db, "site_config", "main"), (snap) => {
     maint.classList.add("hidden");
   }
 
+  applyExternalLinkTargets();
   renderNotifications();
-});
+}, () => {});
 
 onSnapshot(doc(db, "site_config", "customize"), (snap) => {
   applySiteCustomize(snap.exists() ? snap.data() : {});
-});
+}, () => {});
+
+onSnapshot(doc(db, "site_config", "features_control"), (snap) => {
+  const data = snap.exists() ? snap.data() : {};
+  adminFeaturesControl = {
+    enabled: {
+      ...ALL_FEATURE_KEYS.reduce((acc, k) => { acc[k] = true; return acc; }, {}),
+      ...(data.enabled && typeof data.enabled === "object" ? data.enabled : {})
+    },
+    defaults: {
+      ...DEFAULT_USER_PREFS,
+      ...(data.defaults && typeof data.defaults === "object" ? data.defaults : {})
+    }
+  };
+  computeAndApplyAllFeatures();
+  applySiteCustomize(liveCustomizeConfig);
+}, () => {});
 
 onSnapshot(doc(db, "site_config", "admin_access"), (snap) => {
   if (snap.exists() && Array.isArray(snap.data().emails)) {
@@ -700,19 +1024,19 @@ onSnapshot(doc(db, "site_config", "admin_access"), (snap) => {
   } else {
     extraAdminEmails = [];
   }
-});
+}, () => {});
 
 onSnapshot(doc(db, "site_config", "social_profile"), (snap) => {
   if (snap.exists()) socialProfile = { ...socialProfile, ...snap.data() };
   renderPublicSocialLinks();
   refreshIcons();
-});
+}, () => {});
 
 onSnapshot(query(collection(db, "social_links"), orderBy("order", "asc")), (snap) => {
   liveSocialLinks = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
   renderPublicSocialLinks();
   refreshIcons();
-});
+}, () => {});
 
 onSnapshot(query(collection(db, "mods"), orderBy("createdAt", "desc")), (snap) => {
   liveMods = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
@@ -727,7 +1051,7 @@ onSnapshot(query(collection(db, "mods"), orderBy("createdAt", "desc")), (snap) =
     }
   }
   refreshIcons();
-});
+}, () => {});
 
 onSnapshot(query(collection(db, "uploads"), orderBy("createdAt", "desc")), (snap) => {
   liveUploads = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
@@ -744,7 +1068,7 @@ onSnapshot(query(collection(db, "uploads"), orderBy("createdAt", "desc")), (snap
     }
   }
   refreshIcons();
-});
+}, () => {});
 
 onSnapshot(query(collection(db, "products"), orderBy("createdAt", "desc")), (snap) => {
   liveProducts = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
@@ -760,17 +1084,17 @@ onSnapshot(query(collection(db, "products"), orderBy("createdAt", "desc")), (sna
     }
   }
   refreshIcons();
-});
+}, () => {});
 
 onSnapshot(query(collection(db, "polls"), orderBy("createdAt", "desc")), (snap) => {
   livePolls = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
   renderPolls();
   renderNotifications();
   refreshIcons();
-});
+}, () => {});
 
 /* ==========================================================================
-   8. NAVIGATION (SIDEBAR + TOPBAR), SWIPE GESTURE, NOTIFICATIONS & SEARCH
+   10. NAVIGATION, SWIPE GESTURE, NOTIFICATIONS & SCROLL-TO-TOP
    ========================================================================== */
 function setSidebarOpen(isOpen, persist = true) {
   document.body.classList.toggle("sidebar-open", isOpen);
@@ -791,18 +1115,15 @@ function switchSection(section, options = {}) {
   const target = VALID_SECTIONS.includes(section) ? section : "home";
   activeSectionName = target;
 
-  // Sync left sidebar active state
   document.querySelectorAll(".nav-item[data-section]").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.section === target);
   });
 
-  // Sync top horizontal navbar active state
   document.querySelectorAll(".topbar-nav-item[data-section]").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.section === target);
   });
   document.getElementById("moreNavBtn")?.classList.toggle("active", MORE_NAV_SECTIONS.includes(target));
 
-  // Show active page section
   document.querySelectorAll(".page-section").forEach((sec) => {
     sec.classList.toggle("active", sec.id === `section-${target}`);
   });
@@ -819,12 +1140,13 @@ function switchSection(section, options = {}) {
   if (target === "profile") renderProfilePage();
   if (target === "sociallinks" && !options.silent && !options.isInit) trackSocialEvent("view");
 
-  // Close mobile drawer only when user navigates, never on refresh restore
-  if (!options.isInit && window.innerWidth <= 860) {
+  // Feature #16: Respect Auto-Close Menu on Navigate
+  if (!options.isInit && window.innerWidth <= 860 && effectivePrefs.autoCloseNav) {
     setSidebarOpen(false);
   }
   document.getElementById("moreNavDropdown")?.classList.remove("open");
 
+  if (!options.isInit) fireTapFeedback(520);
   if (!options.keepScroll) {
     window.scrollTo({ top: 0, behavior: "auto" });
   }
@@ -846,21 +1168,21 @@ window.addEventListener("hashchange", () => {
   }
 });
 
-// Restore saved sidebar state & section immediately
-setSidebarOpen(localStorage.getItem("mh_sidebar_open") === "1", false);
+// Apply initial preferences BEFORE first section render
+computeAndApplyAllFeatures();
+setSidebarOpen(localStorage.getItem("mh_sidebar_open") === "1" && window.innerWidth > 860, false);
 switchSection(getInitialSection(), { persist: true, keepScroll: true, isInit: true });
 
-// Topbar brand refresh
 document.getElementById("hangoutRefresh")?.addEventListener("click", () => window.location.reload());
 
-// Sidebar toggle button & backdrop
 document.getElementById("menuToggleBtn")?.addEventListener("click", (e) => {
   e.stopPropagation();
+  fireTapFeedback(480);
   setSidebarOpen(!document.body.classList.contains("sidebar-open"));
 });
 document.getElementById("sidebarBackdrop")?.addEventListener("click", () => setSidebarOpen(false));
 
-// Mobile Swipe-to-Open / Close Sidebar (ChatGPT style)
+// Mobile Swipe-to-Open / Close Sidebar
 (function setupSwipeSidebar() {
   let startX = 0;
   let startY = 0;
@@ -876,7 +1198,7 @@ document.getElementById("sidebarBackdrop")?.addEventListener("click", () => setS
 
     const touch = e.touches[0];
     openedAtStart = document.body.classList.contains("sidebar-open");
-    if (!openedAtStart && touch.clientX > 110) return;
+    if (!openedAtStart && touch.clientX > 100) return;
 
     startX = touch.clientX;
     startY = touch.clientY;
@@ -900,7 +1222,6 @@ document.getElementById("sidebarBackdrop")?.addEventListener("click", () => setS
   }, { passive: true });
 })();
 
-// Keyboard shortcuts
 document.addEventListener("keydown", (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "b") {
     e.preventDefault();
@@ -916,7 +1237,7 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-// Dropdowns management (More Nav, Notifications, Upload, Profile)
+// Dropdowns
 const dropdownIds = ["moreNavDropdown", "notifDropdown", "uploadDropdown", "profileDropdown"];
 function toggleTopDropdown(targetId) {
   dropdownIds.forEach((id) => {
@@ -933,6 +1254,7 @@ document.getElementById("moreNavBtn")?.addEventListener("click", (e) => {
 });
 document.getElementById("notifMenuBtn")?.addEventListener("click", (e) => {
   e.stopPropagation();
+  fireTapFeedback(600);
   toggleTopDropdown("notifDropdown");
   const latestKey = computeLatestNotifKey();
   if (latestKey) localStorage.setItem("mh_last_notif_key", latestKey);
@@ -940,10 +1262,12 @@ document.getElementById("notifMenuBtn")?.addEventListener("click", (e) => {
 });
 document.getElementById("uploadMenuBtn")?.addEventListener("click", (e) => {
   e.stopPropagation();
+  fireTapFeedback(520);
   toggleTopDropdown("uploadDropdown");
 });
 document.getElementById("profileMenuBtn")?.addEventListener("click", (e) => {
   e.stopPropagation();
+  fireTapFeedback(520);
   toggleTopDropdown("profileDropdown");
 });
 document.addEventListener("click", () => {
@@ -951,7 +1275,7 @@ document.addEventListener("click", () => {
   document.querySelectorAll(".post-dots-wrap.open").forEach((p) => p.classList.remove("open"));
 });
 
-// Live Notifications feed built from real Firestore items + announcement
+// Live Notifications feed
 function computeLatestNotifKey() {
   const keys = [];
   if (liveMainConfig.bannerEnabled && liveMainConfig.bannerText) keys.push(`b:${liveMainConfig.bannerText}`);
@@ -975,7 +1299,7 @@ function renderNotifications() {
       sub: "Announcement",
       action: () => {
         if (liveMainConfig.bannerLink && isSafeUrl(liveMainConfig.bannerLink)) {
-          window.open(liveMainConfig.bannerLink, "_blank", "noopener,noreferrer");
+          window.open(liveMainConfig.bannerLink, effectivePrefs.newTabLinks ? "_blank" : "_self", "noopener,noreferrer");
         }
       }
     });
@@ -1022,7 +1346,7 @@ function renderNotifications() {
   refreshIcons();
 }
 
-// Smooth fast Scroll-to-Top Arrow
+// Smooth Scroll-to-Top Arrow
 const scrollTopBtn = document.getElementById("scrollTopBtn");
 let scrollAnimFrame = null;
 window.addEventListener("scroll", () => {
@@ -1032,11 +1356,13 @@ window.addEventListener("scroll", () => {
 
 scrollTopBtn?.addEventListener("click", (e) => {
   e.preventDefault();
+  fireTapFeedback(540);
   if (scrollAnimFrame) cancelAnimationFrame(scrollAnimFrame);
   const startY = window.scrollY;
   if (startY <= 0) return;
 
-  const duration = Math.min(520, Math.max(280, startY * 0.25));
+  const duration = effectivePrefs.reduceMotion ? 0 : Math.min(520, Math.max(280, startY * 0.25));
+  if (duration === 0) return window.scrollTo(0, 0);
   const startTime = performance.now();
 
   function step(now) {
@@ -1050,8 +1376,53 @@ scrollTopBtn?.addEventListener("click", (e) => {
 });
 
 /* ==========================================================================
-   9. HOME GAMING HUB (GLOBAL SEARCH + 3 LIVE SHOWCASE COLUMNS)
+   11. HOME GAMING HUB (GLOBAL SEARCH + FEATURE #14 HISTORY + 3 SHOWCASE COLS)
    ========================================================================== */
+function getSearchHistory() {
+  try {
+    const raw = localStorage.getItem("mh_search_history");
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr.slice(0, 5) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveSearchHistoryTerm(term) {
+  if (!effectivePrefs.searchHistory) return;
+  const clean = String(term || "").trim();
+  if (clean.length < 2) return;
+  const next = [clean, ...getSearchHistory().filter((t) => t.toLowerCase() !== clean.toLowerCase())].slice(0, 5);
+  try {
+    localStorage.setItem("mh_search_history", JSON.stringify(next));
+  } catch {}
+  renderSearchHistoryChips();
+}
+
+function renderSearchHistoryChips() {
+  const row = document.getElementById("homeSearchHistoryRow");
+  if (!row) return;
+  const hist = effectivePrefs.searchHistory ? getSearchHistory() : [];
+  if (!hist.length) {
+    row.classList.add("hidden");
+    row.innerHTML = "";
+    return;
+  }
+  row.classList.remove("hidden");
+  row.innerHTML = "";
+  hist.forEach((term) => {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "search-history-chip";
+    chip.textContent = term;
+    chip.addEventListener("click", () => {
+      if (homeSearchInput) homeSearchInput.value = term;
+      runHomeSearch(false);
+    });
+    row.appendChild(chip);
+  });
+}
+
 function getAllSearchableItems() {
   return [
     ...liveMods.map((m) => ({ ...m, type: "Mod" })),
@@ -1068,19 +1439,20 @@ function searchAllContent(term) {
   );
 }
 
-// Inline Home Hero Search
 const homeSearchForm = document.getElementById("homeGlobalSearchForm");
 const homeSearchInput = document.getElementById("homeGlobalSearchInput");
 const homeResultsBox = document.getElementById("homeSearchResultsBox");
 const homeResultsGrid = document.getElementById("homeSearchResultsGrid");
 const homeResultsCount = document.getElementById("homeSearchResultsCount");
 
-function runHomeSearch() {
+function runHomeSearch(recordHistory = true) {
   const term = (homeSearchInput?.value || "").trim();
   if (!term) {
     homeResultsBox?.classList.add("hidden");
     return;
   }
+  if (recordHistory) saveSearchHistoryTerm(term);
+
   const matches = searchAllContent(term);
   homeResultsBox?.classList.remove("hidden");
   homeResultsCount.textContent = `Results for "${term}" (${matches.length})`;
@@ -1095,7 +1467,7 @@ function runHomeSearch() {
 
 homeSearchForm?.addEventListener("submit", (e) => {
   e.preventDefault();
-  runHomeSearch();
+  runHomeSearch(true);
 });
 
 homeSearchInput?.addEventListener("input", () => {
@@ -1112,17 +1484,19 @@ const globalSearchInput = document.getElementById("globalSearchModalInput");
 const globalSearchResults = document.getElementById("globalSearchModalResults");
 
 document.getElementById("topSearchBtn")?.addEventListener("click", () => {
+  fireTapFeedback(560);
   openModal("globalSearchModal");
   setTimeout(() => globalSearchInput?.focus(), 140);
 });
 
-function runGlobalModalSearch() {
+function runGlobalModalSearch(recordHistory = false) {
   const term = (globalSearchInput?.value || "").trim();
   if (!globalSearchResults) return;
   if (!term) {
     globalSearchResults.innerHTML = `<div class="empty-card">Type to search across Mods, PNGs, Products & Community Posts.</div>`;
     return;
   }
+  if (recordHistory) saveSearchHistoryTerm(term);
   const matches = searchAllContent(term);
   globalSearchResults.innerHTML = "";
   if (!matches.length) {
@@ -1133,13 +1507,12 @@ function runGlobalModalSearch() {
   refreshIcons();
 }
 
-globalSearchInput?.addEventListener("input", runGlobalModalSearch);
+globalSearchInput?.addEventListener("input", () => runGlobalModalSearch(false));
 document.getElementById("globalSearchModalForm")?.addEventListener("submit", (e) => {
   e.preventDefault();
-  runGlobalModalSearch();
+  runGlobalModalSearch(true);
 });
 
-// Render 3 Live Showcase Columns on Home
 function buildHomeMiniCard(item, kind) {
   const btn = document.createElement("button");
   btn.type = "button";
@@ -1148,12 +1521,14 @@ function buildHomeMiniCard(item, kind) {
   let thumbCls = "hub-mini-thumb";
   let fallbackIcon = "blocks";
   let subText = "";
+  let subCls = "hub-mini-sub";
   let metaHtml = "";
 
   if (kind === "png") {
     thumbCls += " is-png";
     fallbackIcon = "layers";
     subText = `PNG by ${item.author || "Admin"}`;
+    subCls += " card-author-line";
     metaHtml = `<span><i data-lucide="heart" style="width:12px;height:12px;vertical-align:-2px;"></i> ${(item.likes || []).length}</span>`;
   } else if (kind === "mod") {
     fallbackIcon = "blocks";
@@ -1181,12 +1556,13 @@ function buildHomeMiniCard(item, kind) {
     <div class="${thumbCls}">${thumbContent}</div>
     <div class="hub-mini-info">
       <div class="hub-mini-title">${escapeHtml(item.title)}</div>
-      <div class="hub-mini-sub">${escapeHtml(subText)}</div>
+      <div class="${subCls}">${escapeHtml(subText)}</div>
       <div class="hub-mini-meta">${metaHtml}</div>
     </div>
   `;
 
   btn.addEventListener("click", () => {
+    fireTapFeedback(520);
     if (kind === "png") openPngPreview(item);
     else if (kind === "mod") openModModal(item);
     else if (kind === "product") openProductDetailModal(item);
@@ -1200,7 +1576,6 @@ function renderHomeShowcase() {
   const modBox = document.getElementById("homeTrendingMods");
   const prodBox = document.getElementById("homeFeaturedProducts");
 
-  // Column 1: Featured Resources (Latest PNGs)
   if (resBox) {
     const pngs = liveUploads.filter((u) => u.type === "PNG").slice(0, 3);
     resBox.innerHTML = "";
@@ -1211,7 +1586,6 @@ function renderHomeShowcase() {
     }
   }
 
-  // Column 2: Trending Mods (Featured first, then most viewed)
   if (modBox) {
     const mods = [...liveMods]
       .sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || Number(b.views || 0) - Number(a.views || 0))
@@ -1224,7 +1598,6 @@ function renderHomeShowcase() {
     }
   }
 
-  // Column 3: Featured Products (Latest 3 products)
   if (prodBox) {
     const prods = liveProducts.slice(0, 3);
     prodBox.innerHTML = "";
@@ -1237,7 +1610,7 @@ function renderHomeShowcase() {
 }
 
 /* ==========================================================================
-   10. SOCIAL LINKS SECTION (BEACONS.AI STYLE)
+   12. SOCIAL LINKS SECTION (BEACONS.AI STYLE — BLUE TICK ONLY)
    ========================================================================== */
 function isLinkScheduledNow(link) {
   const now = todayUTC();
@@ -1320,8 +1693,8 @@ function renderPublicSocialLinks() {
     const isInternal = rawUrl.startsWith("#");
     a.href = rawUrl;
     if (!isInternal) {
-      a.target = "_blank";
-      a.rel = "noopener noreferrer";
+      a.target = effectivePrefs.newTabLinks ? "_blank" : "_self";
+      if (effectivePrefs.newTabLinks) a.rel = "noopener noreferrer";
     }
 
     const iconHTML = isSafeImgSrc(link.customIconUrl)
@@ -1346,6 +1719,8 @@ function renderPublicSocialLinks() {
     });
     container.appendChild(a);
   });
+
+  applyExternalLinkTargets();
 }
 
 document.getElementById("openPrivacyModalBtn")?.addEventListener("click", () => openModal("privacyModal"));
@@ -1383,7 +1758,7 @@ document.getElementById("slNewsletterForm")?.addEventListener("submit", async (e
 });
 
 /* ==========================================================================
-   11. MODS SECTION (SORT FIRST + BEDROCK/JAVA + HIDDEN HASHTAG SEARCH)
+   13. MODS SECTION
    ========================================================================== */
 const modsSearchInput = document.getElementById("modsSearchInput");
 const modsSearchClear = document.getElementById("modsSearchClear");
@@ -1391,6 +1766,7 @@ const modsSortSelect = document.getElementById("modsSortSelect");
 
 document.querySelectorAll(".edition-tab").forEach((tab) => {
   tab.addEventListener("click", () => {
+    fireTapFeedback(540);
     activeModEdition = tab.dataset.edition;
     document.querySelectorAll(".edition-tab").forEach((t) => t.classList.toggle("active", t === tab));
     if (modsSearchInput) {
@@ -1483,10 +1859,11 @@ function renderModModalContent(mod) {
   mr.classList.toggle("hidden", !isSafeUrl(mrUrl));
   cf.href = isSafeUrl(cfUrl) ? cfUrl : "#";
   cf.classList.toggle("hidden", !isSafeUrl(cfUrl));
+  applyExternalLinkTargets();
 
   const comments = mod.comments || [];
   document.getElementById("modCommentsList").innerHTML = comments.length
-    ? comments.map((c) => `<div class="comment-item"><strong>${escapeHtml(c.author)} ${c.isOwner ? OWNER_BADGE_INLINE : ""}</strong> ${escapeHtml(c.text)}</div>`).join("")
+    ? comments.map((c) => `<div class="comment-item"><strong>${escapeHtml(c.author)} ${c.isOwner ? VERIFIED_BADGE_INLINE : ""}</strong> ${escapeHtml(c.text)}</div>`).join("")
     : `<p class="item-sub">No comments yet.</p>`;
 }
 
@@ -1521,7 +1898,7 @@ document.getElementById("modCommentForm")?.addEventListener("submit", async (e) 
 });
 
 /* ==========================================================================
-   12. MINECRAFT PNGS SECTION (HIDDEN SEARCH + XP ON DOWNLOAD)
+   14. MINECRAFT PNGS SECTION
    ========================================================================== */
 const pngSearchInput = document.getElementById("pngSearchInput");
 const pngSearchClear = document.getElementById("pngSearchClear");
@@ -1575,6 +1952,7 @@ document.getElementById("pngDownloadBtn")?.addEventListener("click", async () =>
   if (!activePngPreview?.thumb || !isSafeImgSrc(activePngPreview.thumb)) {
     return showToast("No image available.");
   }
+  fireTapFeedback(660);
   const downloadedId = activePngPreview.id;
   try {
     const a = document.createElement("a");
@@ -1593,14 +1971,14 @@ document.getElementById("pngDownloadBtn")?.addEventListener("click", async () =>
     const gaveXp = await awardXpOnceToday(`png_${downloadedId}`, 20, "PNG Download");
     if (!gaveXp) showToast("Downloading PNG...");
   } catch {
-    window.open(activePngPreview.thumb, "_blank", "noopener,noreferrer");
+    window.open(activePngPreview.thumb, effectivePrefs.newTabLinks ? "_blank" : "_self", "noopener,noreferrer");
     trackSiteMetric("downloads");
     await awardXpOnceToday(`png_${downloadedId}`, 20, "PNG Download");
   }
 });
 
 /* ==========================================================================
-   13. PRODUCTS SECTION (SAVE TO CART ONLY + DETAIL MODAL + ZOOM VIEWER)
+   15. PRODUCTS SECTION (SAVE TO CART + OPTIONAL DISCOUNT PILL + ZOOM VIEWER)
    ========================================================================== */
 const prodSearchInput = document.getElementById("productsSearchInput");
 const prodSearchClear = document.getElementById("productsSearchClear");
@@ -1643,12 +2021,14 @@ function buildProductCard(prod, options = {}) {
 
   const origText = formatPriceText(prod.originalPrice || prod.cutPrice || "");
   const nowText = formatPriceText(prod.price || "");
+  const discText = formatDiscountBadge(prod.discountPercent || prod.discount || "", prod.originalPrice || prod.cutPrice, prod.price);
   const thumb = isSafeImgSrc(prod.thumb)
     ? `<img src="${escapeHtml(prod.thumb)}" alt="${escapeHtml(prod.title)}" loading="lazy" />`
     : `<div class="thumb-placeholder"><i data-lucide="shopping-bag"></i></div>`;
 
-  // Save button on Products ALWAYS adds/removes directly in Cart (never Collections)
+  // .card-discount-pill shows ONLY when Feature #15 is enabled
   card.innerHTML = `
+    ${discText ? `<span class="card-discount-pill">${escapeHtml(discText)}</span>` : ""}
     <button type="button" class="card-save-top ${inCart ? "saved" : ""}" title="${inCart ? "In Cart (Remove)" : "Save to Cart"}" aria-label="${inCart ? "Remove from cart" : "Save to cart"}">
       <i data-lucide="${inCart ? "bookmark-check" : "bookmark"}"></i>
     </button>
@@ -1739,6 +2119,7 @@ function renderProductDetailModal(prod) {
     buyBtn.href = "#";
     buyBtn.classList.add("hidden");
   }
+  applyExternalLinkTargets();
   refreshIcons();
 }
 
@@ -1746,6 +2127,7 @@ async function toggleCartItem(prod) {
   if (!currentUser) {
     return openAuthModal("Sign in to save products to your cart.", () => toggleCartItem(prod));
   }
+  fireTapFeedback(580);
   const cart = Array.isArray(currentUser.cart) ? [...currentUser.cart] : [];
   const idx = cart.findIndex((i) => i.id === prod.id);
 
@@ -1786,6 +2168,7 @@ document.getElementById("pdAddCartBtn")?.addEventListener("click", () => {
 
 document.getElementById("pdBuyNowBtn")?.addEventListener("click", () => {
   if (!activeProductItem) return;
+  fireTapFeedback(680);
   trackSiteMetric("productClicks", activeProductItem.id);
   awardXpOnceToday(`pbuy_${activeProductItem.id}`, 30, "Product Buy Click");
 });
@@ -1905,7 +2288,7 @@ zoomViewport?.addEventListener("pointermove", (e) => {
 });
 
 /* ==========================================================================
-   14. COMMUNITY POSTS (HIDDEN HASHTAGS + DETAIL MODAL + 3-DOTS MENU)
+   16. COMMUNITY POSTS
    ========================================================================== */
 const commSearch = document.getElementById("communitySearchInput");
 const commClear = document.getElementById("communitySearchClear");
@@ -1958,7 +2341,7 @@ function renderPostDetailModal(post) {
   img.classList.toggle("hidden", !isSafeImgSrc(post.thumb));
 
   document.getElementById("postDetailTitle").textContent = post.title || "";
-  document.getElementById("postDetailAuthor").innerHTML = `by ${escapeHtml(post.author || "User")} ${post.isOwner ? OWNER_BADGE_INLINE : ""}`;
+  document.getElementById("postDetailAuthor").innerHTML = `by ${escapeHtml(post.author || "User")} ${post.isOwner ? VERIFIED_BADGE_INLINE : ""}`;
 
   const descEl = document.getElementById("postDetailDesc");
   descEl.textContent = post.description || "";
@@ -1980,7 +2363,7 @@ function renderPostDetailModal(post) {
 
   const comments = post.comments || [];
   document.getElementById("postDetailCommentsList").innerHTML = comments.length
-    ? comments.map((c) => `<div class="comment-item"><strong>${escapeHtml(c.author)} ${c.isOwner ? OWNER_BADGE_INLINE : ""}</strong> ${escapeHtml(c.text)}</div>`).join("")
+    ? comments.map((c) => `<div class="comment-item"><strong>${escapeHtml(c.author)} ${c.isOwner ? VERIFIED_BADGE_INLINE : ""}</strong> ${escapeHtml(c.text)}</div>`).join("")
     : `<p class="item-sub">No comments yet.</p>`;
 
   refreshIcons();
@@ -2045,17 +2428,23 @@ document.getElementById("confirmDeletePostBtn")?.addEventListener("click", async
 });
 
 /* ==========================================================================
-   15. GENERIC CARD BUILDER (NO VISIBLE HASHTAGS ANYWHERE)
+   17. GENERIC CARD BUILDER (LIKE +2 XP & BLUE TICK ONLY)
    ========================================================================== */
 async function toggleLike(item) {
   if (!currentUser) return openAuthModal("Sign in to like.");
+  fireTapFeedback(640);
   const col = item.type === "Mod" ? "mods" : item.type === "Product" ? "products" : "uploads";
   const likes = Array.isArray(item.likes) ? [...item.likes] : [];
   const idx = likes.indexOf(currentUser.id);
-  if (idx > -1) likes.splice(idx, 1);
-  else likes.push(currentUser.id);
+  const adding = idx === -1;
+  if (adding) likes.push(currentUser.id);
+  else likes.splice(idx, 1);
+
   try {
     await updateDoc(doc(db, col, item.id), { likes });
+    if (adding) {
+      await awardXpOnceToday(`like_${item.id}`, 2, "Like");
+    }
   } catch {}
 }
 
@@ -2099,7 +2488,7 @@ function buildItemCard(item) {
         ${isMod ? `<span class="item-badge">${escapeHtml(item.edition || "Java")}</span>` : ""}
       </div>
       ${isComm && item.description ? `<div class="post-desc-text">${escapeHtml(item.description)}</div>` : ""}
-      <div class="item-sub">${isComm ? `by ${escapeHtml(item.author || "User")} ${item.isOwner ? OWNER_BADGE_INLINE : ""}` : escapeHtml(item.subtitle || "")}</div>
+      <div class="item-sub ${isComm ? "card-author-line" : ""}">${isComm ? `by ${escapeHtml(item.author || "User")} ${item.isOwner ? VERIFIED_BADGE_INLINE : ""}` : escapeHtml(item.subtitle || "")}</div>
       <div class="card-social-bar">
         <button type="button" class="social-action-btn like-btn ${liked ? "liked" : ""}"><i data-lucide="heart"></i><span>${(item.likes || []).length}</span></button>
         ${isComm
@@ -2163,10 +2552,11 @@ function buildItemCard(item) {
 }
 
 /* ==========================================================================
-   16. POLLS SECTION
+   18. POLLS SECTION
    ========================================================================== */
 async function togglePollVote(poll, optNum) {
   if (!currentUser) return openAuthModal("Sign in to vote.");
+  fireTapFeedback(580);
   const field = optNum === 1 ? "option1Votes" : "option2Votes";
   const votes = Array.isArray(poll[field]) ? [...poll[field]] : [];
   const idx = votes.indexOf(currentUser.id);
@@ -2236,7 +2626,7 @@ function renderPolls() {
 }
 
 /* ==========================================================================
-   17. USER XP & LEVEL PROGRESS BAR SYSTEM
+   19. USER XP & LEVEL PROGRESS BAR SYSTEM
    ========================================================================== */
 function getRankTitle(level) {
   if (level >= 15) return "Legend";
@@ -2255,7 +2645,7 @@ function getLevelInfo(rawXp) {
   while (remaining >= needed) {
     remaining -= needed;
     level++;
-    needed = 100 + (level - 1) * 50; // 100, 150, 200, 250...
+    needed = 100 + (level - 1) * 50;
   }
 
   return {
@@ -2321,15 +2711,18 @@ async function awardXp(amount, reason = "", extraFields = {}) {
   Object.assign(currentUser, extraFields);
   renderXpBar(newInfo.level > oldInfo.level);
 
-  if (newInfo.level > oldInfo.level) {
-    showToast(`Level Up! Level ${newInfo.level} — ${newInfo.rankTitle}`);
-  } else {
-    showToast(`+${amount} XP${reason ? ` • ${reason}` : ""}`);
+  const leveledUp = newInfo.level > oldInfo.level;
+  if (effectivePrefs.xpToasts) {
+    if (leveledUp) {
+      playUiClickSound(780, 0.09);
+      showToast(`Level Up! Level ${newInfo.level} — ${newInfo.rankTitle}`);
+    } else {
+      showToast(`+${amount} XP${reason ? ` • ${reason}` : ""}`);
+    }
   }
   return true;
 }
 
-// Prevents duplicate farming on the exact same PNG / product in the same day
 async function awardXpOnceToday(actionKey, amount, reason) {
   if (!currentUser || !actionKey) return false;
   const today = todayUTC();
@@ -2341,11 +2734,9 @@ async function awardXpOnceToday(actionKey, amount, reason) {
   if (currentKeys.includes(actionKey)) return false;
   currentKeys.push(actionKey);
 
-  // Keep array compact
-  const trimmedKeys = currentKeys.slice(-150);
   return awardXp(amount, reason, {
     xpDailyDate: today,
-    xpDailyKeys: trimmedKeys
+    xpDailyKeys: currentKeys.slice(-150)
   });
 }
 
@@ -2357,7 +2748,7 @@ async function maybeAwardDailyXp() {
 }
 
 /* ==========================================================================
-   18. CIRCULAR PROFILE PHOTO CROPPER (CANVAS + TOUCH & MOUSE DRAG)
+   20. CIRCULAR PROFILE PHOTO CROPPER
    ========================================================================== */
 const cropCanvas = document.getElementById("cropCanvas");
 const cropCtx = cropCanvas ? cropCanvas.getContext("2d") : null;
@@ -2512,7 +2903,7 @@ document.getElementById("cropApplyBtn")?.addEventListener("click", () => {
 });
 
 /* ==========================================================================
-   19. AUTH, PROFILE (WITH BANNER), COLLECTIONS, UPLOAD & SETTINGS
+   21. AUTH, PROFILE (BANNER + BLUE TICK), COLLECTIONS, UPLOAD & THEME/LANG
    ========================================================================== */
 const authModal = document.getElementById("authModal");
 const authMainView = document.getElementById("authMainView");
@@ -2649,33 +3040,50 @@ document.getElementById("authForm")?.addEventListener("submit", async (e) => {
 
 onAuthStateChanged(auth, async (fbUser) => {
   if (fbUser) {
-    const snap = await getDoc(doc(db, "users", fbUser.uid));
-    currentUser = snap.exists()
-      ? {
-          banner: "",
-          cart: [],
-          collections: [],
-          xp: 0,
-          level: 1,
-          xpDailyDate: "",
-          xpDailyKeys: [],
-          xpRewardedPollIds: [],
-          ...snap.data()
-        }
-      : {
-          id: fbUser.uid,
-          displayName: fbUser.email.split("@")[0],
-          username: fbUser.email.split("@")[0],
-          email: fbUser.email,
-          banner: "",
-          cart: [],
-          collections: [],
-          xp: 0,
-          level: 1,
-          xpDailyDate: "",
-          xpDailyKeys: [],
-          xpRewardedPollIds: []
-        };
+    try {
+      const snap = await getDoc(doc(db, "users", fbUser.uid));
+      currentUser = snap.exists()
+        ? {
+            banner: "",
+            cart: [],
+            collections: [],
+            xp: 0,
+            level: 1,
+            xpDailyDate: "",
+            xpDailyKeys: [],
+            xpRewardedPollIds: [],
+            ...snap.data()
+          }
+        : {
+            id: fbUser.uid,
+            displayName: (fbUser.email || "user").split("@")[0],
+            username: (fbUser.email || "user").split("@")[0],
+            email: fbUser.email || "",
+            banner: "",
+            cart: [],
+            collections: [],
+            xp: 0,
+            level: 1,
+            xpDailyDate: "",
+            xpDailyKeys: [],
+            xpRewardedPollIds: []
+          };
+    } catch {
+      currentUser = {
+        id: fbUser.uid,
+        displayName: (fbUser.email || "user").split("@")[0],
+        username: (fbUser.email || "user").split("@")[0],
+        email: fbUser.email || "",
+        banner: "",
+        cart: [],
+        collections: [],
+        xp: 0,
+        level: 1,
+        xpDailyDate: "",
+        xpDailyKeys: [],
+        xpRewardedPollIds: []
+      };
+    }
   } else {
     currentUser = null;
   }
@@ -2750,7 +3158,6 @@ document.getElementById("navCreateCollectionBtn")?.addEventListener("click", () 
   openModal("collectionModal");
 });
 
-// Profile Cart & Profile Page rendering
 function renderProfileCart() {
   const cartGrid = document.getElementById("profileCartGrid");
   if (!cartGrid) return;
@@ -2795,7 +3202,6 @@ function renderProfilePage() {
     return;
   }
 
-  // Banner
   editBannerBtn?.classList.remove("hidden");
   if (bannerImg) {
     if (isSafeImgSrc(currentUser.banner)) {
@@ -2837,7 +3243,6 @@ function renderProfilePage() {
   renderCollectionsInto(colsWrap);
 }
 
-// Edit Profile modal (Banner + Avatar Cropper + Name/Username/Bio)
 function updateEditBannerPreviewUI() {
   const prev = document.getElementById("editBannerPreview");
   const rmBtn = document.getElementById("removeBannerBtn");
@@ -2940,7 +3345,6 @@ document.getElementById("editProfileForm")?.addEventListener("submit", async (e)
   showToast("Profile updated!");
 });
 
-// Collections (Mods, PNGs, Community Posts)
 async function saveCols() {
   if (currentUser) {
     await updateDoc(doc(db, "users", currentUser.id), { collections: currentUser.collections });
@@ -3127,6 +3531,7 @@ document.getElementById("uploadForm")?.addEventListener("submit", async (e) => {
 // Settings Tabs, Account Actions, Theme & Language
 document.querySelectorAll(".settings-tab").forEach((tab) => {
   tab.addEventListener("click", () => {
+    fireTapFeedback(520);
     document.querySelectorAll(".settings-tab").forEach((x) => x.classList.toggle("active", x === tab));
     document.querySelectorAll(".settings-panel").forEach((p) => p.classList.toggle("active", p.id === `panel-${tab.dataset.settingsTab}`));
   });
@@ -3139,11 +3544,10 @@ document.getElementById("openDeleteModalBtn")?.addEventListener("click", () => c
 document.getElementById("emailForm")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   try {
-    const newEmail = document.getElementById("newEmail").value.trim();
-    await updateEmail(auth.currentUser, newEmail);
-    await updateDoc(doc(db, "users", currentUser.id), { email: newEmail });
+    const newEmail = document.getElementById("newEmail").value.trim().toLowerCase();
+    await verifyBeforeUpdateEmail(auth.currentUser, newEmail);
     closeModal("changeEmailModal", true);
-    showToast("Email updated!");
+    showToast(`Verification link sent to ${newEmail}. Click it to complete the update.`);
   } catch (err) {
     showToast(err.message);
   }
@@ -3185,6 +3589,7 @@ function applyTheme(theme) {
 document.querySelectorAll(".theme-card").forEach((card) => {
   card.addEventListener("click", () => {
     if (sysToggle.checked) return;
+    fireTapFeedback(560);
     applyTheme(card.dataset.themeChoice);
     localStorage.setItem("mh_theme", card.dataset.themeChoice);
   });
