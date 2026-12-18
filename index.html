@@ -12,15 +12,17 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&family=Outfit:wght@400;600;700;800&family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Poppins:wght@400;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
 
   <!-- ========== ICONS & STYLESHEET ========== -->
-  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://unpkg.com/lucide@latest" defer></script>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <!-- ========== RESTORE SIDEBAR STATE BEFORE PAINT (NO CLOSE ON REFRESH) ========== -->
+  <!-- ========== RESTORE SIDEBAR & PREFERENCES BEFORE PAINT (NO FLICKER) ========== -->
   <script>
-    if (localStorage.getItem("mh_sidebar_open") === "1") {
-      document.body.classList.add("sidebar-open");
-    }
+    (function () {
+      if (localStorage.getItem("mh_sidebar_open") === "1" && window.innerWidth > 860) {
+        document.body.classList.add("sidebar-open");
+      }
+    })();
   </script>
 
   <!-- ========== CUSTOM BACKGROUND PHOTO LAYER (FROM ADMIN CUSTOMIZE) ========== -->
@@ -39,10 +41,10 @@
   <!-- ========== LIVE ANNOUNCEMENT BANNER ========== -->
   <div class="announcement-banner hidden" id="announcementBanner">
     <span id="announcementText"></span>
-    <a id="announcementLink" href="#" target="_blank" rel="noopener" class="hidden">Learn More →</a>
+    <a id="announcementLink" href="#" target="_blank" rel="noopener noreferrer" class="hidden">Learn More →</a>
   </div>
 
-  <!-- ========== TOP NAVBAR (HAMBURGER + BRAND + DESKTOP NAV + ACTIONS) ========== -->
+  <!-- ========== TOP NAVBAR (MOBILE SAFE — ZERO RIGHT-SIDE OVERFLOW) ========== -->
   <header class="topbar" id="topbar">
     <div class="topbar-left">
       <button class="menu-toggle-btn" id="menuToggleBtn" type="button" aria-label="Toggle Menu"><i data-lucide="menu"></i></button>
@@ -52,7 +54,7 @@
       </div>
     </div>
 
-    <!-- Center Horizontal Navbar (Desktop) -->
+    <!-- Center Horizontal Navbar (Desktop only) -->
     <nav class="topbar-nav" aria-label="Primary Navigation">
       <button class="topbar-nav-item active" data-section="home" type="button"><span data-nav-label="home">Home</span></button>
       <button class="topbar-nav-item" data-section="mods" type="button"><span data-nav-label="mods">Mods</span></button>
@@ -60,7 +62,6 @@
       <button class="topbar-nav-item" data-section="products" type="button"><span data-nav-label="products">Products</span></button>
       <button class="topbar-nav-item" data-section="community" type="button"><span data-nav-label="community">Community</span></button>
 
-      <!-- More Dropdown -->
       <div class="dropdown" id="moreNavDropdown">
         <button class="topbar-nav-item more-trigger" id="moreNavBtn" type="button">
           <span>More</span>
@@ -78,10 +79,8 @@
 
     <!-- Right Action Icons -->
     <div class="topbar-actions">
-      <!-- Quick Global Search Icon -->
       <button class="icon-circle-btn" id="topSearchBtn" type="button" aria-label="Search"><i data-lucide="search"></i></button>
 
-      <!-- Notifications Bell Dropdown -->
       <div class="dropdown" id="notifDropdown">
         <button class="icon-circle-btn notif-btn" id="notifMenuBtn" type="button" aria-label="Notifications">
           <i data-lucide="bell"></i>
@@ -98,12 +97,11 @@
         </div>
       </div>
 
-      <!-- Upload Dropdown -->
       <div class="dropdown" id="uploadDropdown">
-        <button class="btn-upload" id="uploadMenuBtn" type="button">
+        <button class="btn-upload" id="uploadMenuBtn" type="button" aria-label="Upload">
           <i data-lucide="upload"></i>
           <span class="upload-btn-text">Upload</span>
-          <i data-lucide="chevron-down" class="chevron"></i>
+          <i data-lucide="chevron-down" class="chevron upload-btn-text"></i>
         </button>
         <div class="dropdown-menu">
           <button class="dropdown-item" id="navUploadCommunityBtn" type="button"><i data-lucide="camera"></i><span>Community Post</span></button>
@@ -111,7 +109,6 @@
         </div>
       </div>
 
-      <!-- Profile Dropdown -->
       <div class="dropdown" id="profileDropdown">
         <button class="profile-btn" id="profileMenuBtn" type="button" aria-label="Profile"><i data-lucide="user"></i></button>
         <div class="dropdown-menu">
@@ -148,7 +145,6 @@
 
       <!-- ========== 1. HOME SECTION (MODERN GAMING HUB) ========== -->
       <section class="page-section active" id="section-home">
-        <!-- Hero Banner (Controllable from Admin Customize) -->
         <div class="hub-hero" id="homeHeroBanner">
           <div class="hub-hero-bg" id="homeHeroBg"></div>
           <div class="hub-hero-overlay" id="homeHeroOverlay"></div>
@@ -165,10 +161,10 @@
                 <i data-lucide="search"></i>
               </button>
             </form>
+            <div class="search-history-row hidden" id="homeSearchHistoryRow"></div>
           </div>
         </div>
 
-        <!-- Inline Global Search Results (Appears when searching from Home) -->
         <div class="hub-search-results hidden" id="homeSearchResultsBox">
           <div class="hub-results-head">
             <h3 id="homeSearchResultsCount">Search Results</h3>
@@ -177,7 +173,6 @@
           <div class="cards-grid mobile-3-grid" id="homeSearchResultsGrid"></div>
         </div>
 
-        <!-- 5 Quick Category Cards -->
         <div class="hub-quick-cats" id="homeQuickCats">
           <button type="button" class="hub-cat-card" data-go-section="mods">
             <div class="hub-cat-icon green"><i data-lucide="blocks"></i></div>
@@ -220,9 +215,7 @@
           </button>
         </div>
 
-        <!-- 3 Live Showcase Columns (Featured Resources, Trending Mods, Featured Products) -->
         <div class="hub-showcase-grid" id="homeShowcaseGrid">
-          <!-- Column 1: Featured Resources (Latest PNGs / Community) -->
           <div class="hub-showcase-col">
             <div class="hub-col-head">
               <h2 id="homeCol1Heading">Featured Resources</h2>
@@ -233,7 +226,6 @@
             </div>
           </div>
 
-          <!-- Column 2: Trending Mods -->
           <div class="hub-showcase-col">
             <div class="hub-col-head">
               <h2 id="homeCol2Heading">Trending Mods</h2>
@@ -244,7 +236,6 @@
             </div>
           </div>
 
-          <!-- Column 3: Featured Products -->
           <div class="hub-showcase-col">
             <div class="hub-col-head">
               <h2 id="homeCol3Heading">Featured Products</h2>
@@ -257,7 +248,7 @@
         </div>
       </section>
 
-      <!-- ========== 2. SOCIAL LINKS SECTION (BEACONS.AI STYLE) ========== -->
+      <!-- ========== 2. SOCIAL LINKS SECTION (BLUE TICK ONLY — NO OWNER PILL) ========== -->
       <section class="page-section" id="section-sociallinks">
         <div class="sociallinks-wrap" id="socialLinksWrap">
           <div class="sl-profile-card align-center" id="slProfileCard">
@@ -266,12 +257,11 @@
               <div class="sl-profile-meta">
                 <div class="sl-name-row">
                   <h1 id="slProfileName">Rehan</h1>
-                  <span class="owner-badges" id="slVerifiedBadge">
+                  <span class="verified-wrap" id="slVerifiedBadge">
                     <svg class="blue-tick" viewBox="0 0 24 24" width="18" height="18" aria-label="Verified">
                       <circle cx="12" cy="12" r="10" fill="#00c2ff" />
                       <path d="M8.5 12.5l2.2 2.2 4.8-5" stroke="#07131a" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round" />
                     </svg>
-                    <span class="owner-pill"><i data-lucide="crown"></i> OWNER</span>
                   </span>
                 </div>
                 <p class="sl-bio" id="slProfileBio">Minecraft Content Creator &amp; Web Developer from Hyderabad.</p>
@@ -305,7 +295,7 @@
         </div>
       </section>
 
-      <!-- ========== 3. MODS SECTION (SORT FIRST + BEDROCK & JAVA) ========== -->
+      <!-- ========== 3. MODS SECTION ========== -->
       <section class="page-section" id="section-mods">
         <div class="section-header">
           <h1 data-page-heading="mods">Mods</h1>
@@ -349,7 +339,6 @@
 
         <div class="cards-grid mobile-3-grid" id="pngGrid"></div>
 
-        <!-- PNGs Disclaimer -->
         <div class="png-disclaimer-card">
           <i data-lucide="info"></i>
           <div>
@@ -362,9 +351,8 @@
         </div>
       </section>
 
-      <!-- ========== 5. PRODUCTS SECTION (HERO BANNER + 3-COL COMPACT CARDS + CART SAVE) ========== -->
+      <!-- ========== 5. PRODUCTS SECTION ========== -->
       <section class="page-section" id="section-products">
-        <!-- Products Banner (Controllable from Admin Customize Bottom Section) -->
         <div class="products-hero" id="productsHeroBanner">
           <div class="hub-hero-bg" id="productsHeroBg"></div>
           <div class="hub-hero-overlay" id="productsHeroOverlay"></div>
@@ -418,10 +406,9 @@
         <div id="collectionsContainer"></div>
       </section>
 
-      <!-- ========== 9. PROFILE SECTION (BANNER + CIRCULAR AVATAR + XP BAR + MY CART) ========== -->
+      <!-- ========== 9. PROFILE SECTION (BLUE TICK ONLY + 3x3 XP REWARDS GRID) ========== -->
       <section class="page-section" id="section-profile">
         <div class="profile-hero-card has-banner" id="profileHeroCard">
-          <!-- User Profile Banner -->
           <div class="profile-banner-wrap" id="profileBannerWrap">
             <img id="profileBannerImg" class="profile-banner-img hidden" alt="Profile Banner" />
             <button type="button" class="profile-banner-edit-btn hidden" id="editBannerQuickBtn" title="Change Banner">
@@ -436,9 +423,8 @@
               <div class="profile-hero-info">
                 <div class="name-with-badges">
                   <h1 id="profileDisplayName">Guest</h1>
-                  <span id="profileOwnerBadges" class="owner-badges hidden">
-                    <svg class="blue-tick" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="10" fill="#00c2ff" /><path d="M8.5 12.5l2.2 2.2 4.8-5" stroke="#07131a" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg>
-                    <span class="owner-pill"><i data-lucide="crown"></i> OWNER</span>
+                  <span id="profileOwnerBadges" class="verified-wrap hidden">
+                    <svg class="blue-tick" viewBox="0 0 24 24" width="18" height="18" aria-label="Verified"><circle cx="12" cy="12" r="10" fill="#00c2ff" /><path d="M8.5 12.5l2.2 2.2 4.8-5" stroke="#07131a" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg>
                   </span>
                 </div>
                 <div class="profile-username-tag" id="profileUsernameTag">@guest</div>
@@ -454,12 +440,12 @@
           </div>
         </div>
 
-        <!-- Working XP & Level Progress Bar -->
+        <!-- Working XP & Level Progress Bar (Clean 3x3 Mobile Earn Grid) -->
         <div class="xp-card hidden" id="xpCard">
           <div class="xp-top-row">
             <div class="xp-level-wrap">
               <div class="xp-level-badge" id="xpLevelBadge">LVL 1</div>
-              <div>
+              <div class="xp-rank-meta">
                 <div class="xp-rank-name" id="xpRankName">Newbie</div>
                 <div class="xp-sub-text" id="xpRemainingText">100 XP left for Level 2</div>
               </div>
@@ -475,52 +461,59 @@
           </div>
 
           <div class="xp-earn-row">
-            <span><i data-lucide="download"></i> PNG +20 XP</span>
-            <span><i data-lucide="shopping-bag"></i> Buy Click +30 XP</span>
-            <span><i data-lucide="eye"></i> Product View +5 XP</span>
-            <span><i data-lucide="camera"></i> Post +50 XP</span>
-            <span><i data-lucide="message-circle"></i> Comment +10 XP</span>
-            <span><i data-lucide="bar-chart-2"></i> Poll +5 XP</span>
-            <span><i data-lucide="calendar-check"></i> Daily +15 XP</span>
+            <div class="xp-earn-chip"><i data-lucide="download"></i><span>PNG +20</span></div>
+            <div class="xp-earn-chip"><i data-lucide="shopping-bag"></i><span>Buy +30</span></div>
+            <div class="xp-earn-chip"><i data-lucide="eye"></i><span>View +5</span></div>
+            <div class="xp-earn-chip"><i data-lucide="camera"></i><span>Post +50</span></div>
+            <div class="xp-earn-chip"><i data-lucide="message-circle"></i><span>Comment +10</span></div>
+            <div class="xp-earn-chip"><i data-lucide="bar-chart-2"></i><span>Poll +5</span></div>
+            <div class="xp-earn-chip"><i data-lucide="calendar-check"></i><span>Daily +15</span></div>
+            <div class="xp-earn-chip"><i data-lucide="folder-plus"></i><span>List +15</span></div>
+            <div class="xp-earn-chip"><i data-lucide="heart"></i><span>Like +2</span></div>
           </div>
         </div>
 
-        <!-- My Cart -->
         <div class="profile-section-block">
           <h2 class="sub-heading"><i data-lucide="shopping-cart" class="inline-h-icon"></i> My Cart</h2>
           <div class="cards-grid mobile-3-grid" id="profileCartGrid"></div>
         </div>
 
-        <!-- User's Community Posts -->
         <div class="profile-section-block">
           <h2 class="sub-heading">Community Posts</h2>
           <div class="cards-grid" id="profileCommunityGrid"></div>
         </div>
 
-        <!-- User's Collections -->
         <div class="profile-section-block">
           <h2 class="sub-heading">Collections</h2>
           <div id="profileCollectionsWrap"></div>
         </div>
       </section>
 
-      <!-- ========== 10. SETTINGS SECTION ========== -->
+      <!-- ========== 10. SETTINGS SECTION (WITH 20 WORKING FEATURES) ========== -->
       <section class="page-section" id="section-settings">
         <div class="section-header">
           <h1 data-page-heading="settings">Settings</h1>
-          <p>Manage your account, appearance, and language.</p>
+          <p>Manage your account, appearance, experience, privacy &amp; language.</p>
         </div>
         <div class="settings-layout">
           <div class="settings-nav">
-            <button class="settings-tab active" data-settings-tab="manage-account" type="button"><i data-lucide="shield-check"></i><span>Manage Account</span></button>
+            <button class="settings-tab active" data-settings-tab="manage-account" type="button"><i data-lucide="shield-check"></i><span>Account</span></button>
             <button class="settings-tab" data-settings-tab="appearance" type="button"><i data-lucide="palette"></i><span>Appearance</span></button>
+            <button class="settings-tab" data-settings-tab="experience" type="button"><i data-lucide="sparkles"></i><span>Experience</span></button>
+            <button class="settings-tab" data-settings-tab="privacy-data" type="button"><i data-lucide="database"></i><span>Privacy &amp; Data</span></button>
             <button class="settings-tab" data-settings-tab="language" type="button"><i data-lucide="globe"></i><span>Language</span></button>
           </div>
+
           <div class="settings-content">
+            <!-- Tab 1: Manage Account -->
             <div class="settings-panel active" id="panel-manage-account">
-              <h2>Manage Account</h2><p class="panel-desc">View your connected login method and update credentials.</p>
+              <h2>Manage Account</h2>
+              <p class="panel-desc">View your connected login method and update credentials.</p>
               <div class="account-info-card">
-                <div><div class="provider-badge"><i data-lucide="mail"></i><span id="providerText">Email Account</span></div><div class="signed-email" id="settingsEmailDisplay">Not signed in</div></div>
+                <div>
+                  <div class="provider-badge"><i data-lucide="mail"></i><span id="providerText">Email Account</span></div>
+                  <div class="signed-email" id="settingsEmailDisplay">Not signed in</div>
+                </div>
                 <button type="button" class="btn-primary hidden" id="settingsSignInBtn">Sign In</button>
               </div>
               <div class="manage-row"><div><h4>Email Address</h4><p>Update the email linked to your account.</p></div><button type="button" class="btn-secondary" id="openChangeEmailBtn">Change</button></div>
@@ -528,17 +521,68 @@
               <div class="danger-card"><div><h3>Delete Account</h3><p>Permanently remove your account and data.</p></div><button type="button" class="btn-danger" id="openDeleteModalBtn"><i data-lucide="trash-2"></i><span>Delete</span></button></div>
             </div>
 
+            <!-- Tab 2: Appearance (+ Features 1–6) -->
             <div class="settings-panel" id="panel-appearance">
-              <h2>Appearance</h2><p class="panel-desc">Customize theme.</p>
+              <h2>Appearance &amp; Display</h2>
+              <p class="panel-desc">Customize theme, readability, card layout, and data usage.</p>
               <div class="theme-options" id="themeOptions">
                 <button class="theme-card active" data-theme-choice="dark" type="button"><div class="theme-preview dark-preview"><span></span><span></span></div><div class="theme-label"><i data-lucide="moon"></i><span>Dark Mode</span></div></button>
                 <button class="theme-card" data-theme-choice="light" type="button"><div class="theme-preview light-preview"><span></span><span></span></div><div class="theme-label"><i data-lucide="sun"></i><span>Light Mode</span></div></button>
               </div>
               <div class="setting-row"><div><h4>Use system theme</h4><p>Match device appearance.</p></div><label class="switch"><input type="checkbox" id="systemThemeToggle" /><span class="slider"></span></label></div>
+
+              <div class="setting-row" data-feature-row="compactCards"><div><h4>1. Compact Card Mode</h4><p>Tighter spacing to see more cards on screen.</p></div><label class="switch"><input type="checkbox" id="featCompactCards" /><span class="slider"></span></label></div>
+              <div class="setting-row" data-feature-row="reduceMotion"><div><h4>2. Reduce Animations</h4><p>Faster, smoother browsing on older phones.</p></div><label class="switch"><input type="checkbox" id="featReduceMotion" /><span class="slider"></span></label></div>
+              <div class="setting-row" data-feature-row="highContrast"><div><h4>3. High Contrast Text</h4><p>Boost text and border clarity.</p></div><label class="switch"><input type="checkbox" id="featHighContrast" /><span class="slider"></span></label></div>
+              <div class="setting-row" data-feature-row="largeFont"><div><h4>4. Large Font Size</h4><p>Increase readable font scale across the site.</p></div><label class="switch"><input type="checkbox" id="featLargeFont" /><span class="slider"></span></label></div>
+              <div class="setting-row" data-feature-row="showAuthor"><div><h4>5. Show Author Names</h4><p>Display uploader names on content cards.</p></div><label class="switch"><input type="checkbox" id="featShowAuthor" checked /><span class="slider"></span></label></div>
+              <div class="setting-row" data-feature-row="dataSaver"><div><h4>6. Image Data Saver Mode</h4><p>Hide heavy hero &amp; wallpaper backgrounds.</p></div><label class="switch"><input type="checkbox" id="featDataSaver" /><span class="slider"></span></label></div>
             </div>
 
+            <!-- Tab 3: Experience (Features 7–16) -->
+            <div class="settings-panel" id="panel-experience">
+              <h2>Experience &amp; Shortcuts</h2>
+              <p class="panel-desc">Control navigation, alerts, XP bar, sound, haptics &amp; product display.</p>
+
+              <div class="setting-row" data-feature-row="newTabLinks" style="border-top:none;"><div><h4>7. Open External Links in New Tab</h4><p>Keep MinecraftHangout open when clicking Mods or Buy links.</p></div><label class="switch"><input type="checkbox" id="featNewTabLinks" checked /><span class="slider"></span></label></div>
+              <div class="setting-row" data-feature-row="showScrollTop"><div><h4>8. Show Scroll-to-Top Button</h4><p>Display floating arrow while scrolling down.</p></div><label class="switch"><input type="checkbox" id="featShowScrollTop" checked /><span class="slider"></span></label></div>
+              <div class="setting-row" data-feature-row="enableNotifs"><div><h4>9. Notification Bell Alerts</h4><p>Show red dot for new Mods, PNGs, Products &amp; announcements.</p></div><label class="switch"><input type="checkbox" id="featEnableNotifs" checked /><span class="slider"></span></label></div>
+              <div class="setting-row" data-feature-row="soundFx"><div><h4>10. UI Click Sound Effects</h4><p>Play subtle click audio for likes, tabs &amp; XP.</p></div><label class="switch"><input type="checkbox" id="featSoundFx" /><span class="slider"></span></label></div>
+              <div class="setting-row" data-feature-row="haptics"><div><h4>11. Mobile Haptic Vibration</h4><p>Gentle tap vibration on supported smartphones.</p></div><label class="switch"><input type="checkbox" id="featHaptics" checked /><span class="slider"></span></label></div>
+              <div class="setting-row" data-feature-row="showXpBar"><div><h4>12. Show XP Progress Bar</h4><p>Display your level card inside Profile.</p></div><label class="switch"><input type="checkbox" id="featShowXpBar" checked /><span class="slider"></span></label></div>
+              <div class="setting-row" data-feature-row="xpToasts"><div><h4>13. Show XP Popup Toasts</h4><p>Show "+20 XP" popups when earning points.</p></div><label class="switch"><input type="checkbox" id="featXpToasts" checked /><span class="slider"></span></label></div>
+              <div class="setting-row" data-feature-row="searchHistory"><div><h4>14. Save Recent Searches</h4><p>Remember your last 5 Home searches for quick access.</p></div><label class="switch"><input type="checkbox" id="featSearchHistory" checked /><span class="slider"></span></label></div>
+              <div class="setting-row" data-feature-row="cardDiscount"><div><h4>15. Show Discount % on Product Cards</h4><p>Display "-65%" badge directly on compact product cards.</p></div><label class="switch"><input type="checkbox" id="featCardDiscount" /><span class="slider"></span></label></div>
+              <div class="setting-row" data-feature-row="autoCloseNav"><div><h4>16. Auto-Close Menu on Navigate</h4><p>Collapse sidebar automatically after picking a tab.</p></div><label class="switch"><input type="checkbox" id="featAutoCloseNav" checked /><span class="slider"></span></label></div>
+            </div>
+
+            <!-- Tab 4: Privacy & Data (Features 17–20) -->
+            <div class="settings-panel" id="panel-privacy-data">
+              <h2>Privacy &amp; Data</h2>
+              <p class="panel-desc">Control tracking, export your data, or reset preferences.</p>
+
+              <div class="setting-row" data-feature-row="analyticsOptOut" style="border-top:none;"><div><h4>17. Privacy Mode (Pause Analytics)</h4><p>Don't count your anonymous visits or clicks in site stats.</p></div><label class="switch"><input type="checkbox" id="featAnalyticsOptOut" /><span class="slider"></span></label></div>
+
+              <div class="manage-row" data-feature-row="exportMyData">
+                <div><h4>18. Export My Personal Data</h4><p>Download your profile, XP, cart &amp; collections as JSON.</p></div>
+                <button type="button" class="btn-secondary" id="exportMyDataBtn"><i data-lucide="download"></i><span>Export JSON</span></button>
+              </div>
+
+              <div class="manage-row" data-feature-row="clearLocalCache">
+                <div><h4>19. Clear Local Cache &amp; Searches</h4><p>Delete saved search chips and local UI memory without logging out.</p></div>
+                <button type="button" class="btn-secondary" id="clearLocalCacheBtn"><i data-lucide="eraser"></i><span>Clear Cache</span></button>
+              </div>
+
+              <div class="manage-row" data-feature-row="resetAllSettings">
+                <div><h4>20. Reset All Settings to Default</h4><p>Restore theme, language, and all toggles back to defaults.</p></div>
+                <button type="button" class="btn-danger" id="resetAllSettingsBtn"><i data-lucide="rotate-ccw"></i><span>Reset All</span></button>
+              </div>
+            </div>
+
+            <!-- Tab 5: Language -->
             <div class="settings-panel" id="panel-language">
-              <h2>Language</h2><p class="panel-desc">Display language.</p>
+              <h2>Language</h2>
+              <p class="panel-desc">Choose preferred display language.</p>
               <div class="language-list">
                 <label class="lang-option active"><input type="radio" name="language" value="en" checked /><div><strong>English</strong><span>Default</span></div></label>
                 <label class="lang-option"><input type="radio" name="language" value="hi" /><div><strong>Hindi</strong><span>हिन्दी</span></div></label>
@@ -551,7 +595,7 @@
     </main>
   </div>
 
-  <!-- ========== GLOBAL QUICK SEARCH MODAL (FROM TOPBAR ICON) ========== -->
+  <!-- ========== GLOBAL QUICK SEARCH MODAL ========== -->
   <div class="modal-backdrop" id="globalSearchModal">
     <div class="modal modal-lg">
       <div class="modal-header">
@@ -570,7 +614,7 @@
     </div>
   </div>
 
-  <!-- ========== PRODUCT DETAIL MODAL (CLICK IMAGE TO ZOOM) ========== -->
+  <!-- ========== PRODUCT DETAIL MODAL ========== -->
   <div class="modal-backdrop" id="productDetailModal">
     <div class="modal">
       <div class="modal-header">
@@ -597,7 +641,7 @@
     </div>
   </div>
 
-  <!-- ========== PRODUCT IMAGE ZOOM VIEWER MODAL (ZOOM IN / OUT / DRAG) ========== -->
+  <!-- ========== PRODUCT IMAGE ZOOM VIEWER MODAL ========== -->
   <div class="modal-backdrop zoom-backdrop" id="productZoomModal">
     <div class="zoom-modal-shell">
       <div class="zoom-topbar">
@@ -619,7 +663,7 @@
     </div>
   </div>
 
-  <!-- ========== COMMUNITY POST DETAIL MODAL (HASHTAGS HIDDEN) ========== -->
+  <!-- ========== COMMUNITY POST DETAIL MODAL ========== -->
   <div class="modal-backdrop" id="postDetailModal">
     <div class="modal modal-lg">
       <div class="modal-header">
@@ -649,7 +693,7 @@
     </div>
   </div>
 
-  <!-- ========== PROFILE PHOTO CROP MODAL (CANVAS) ========== -->
+  <!-- ========== PROFILE PHOTO CROP MODAL ========== -->
   <div class="modal-backdrop" id="cropModal">
     <div class="modal">
       <div class="modal-header">
@@ -708,7 +752,7 @@
     <div class="modal">
       <div class="modal-header"><h3>Privacy Policy &amp; Analytics</h3><button class="icon-close" data-close-modal="privacyModal" type="button"><i data-lucide="x"></i></button></div>
       <div class="modal-body">
-        <p class="modal-text"><strong>1. Analytics:</strong> We count anonymous visits and clicks using approximate Country/State only. Full IP addresses are never stored.</p>
+        <p class="modal-text"><strong>1. Analytics:</strong> We count anonymous visits and clicks using approximate Country/State only. Full IP addresses are never stored. You can disable this anytime inside Settings → Privacy &amp; Data.</p>
         <p class="modal-text"><strong>2. Newsletter:</strong> Subscribed emails are used only for MinecraftHangout updates and can be removed anytime.</p>
         <div class="modal-footer"><button type="button" class="btn-primary" data-close-modal="privacyModal">Got It</button></div>
       </div>
@@ -727,8 +771,8 @@
             <p class="modal-text" id="modModalDesc"></p>
             <div class="mod-modal-stats"><span id="modModalViews">0 views</span><span>•</span><span id="modModalLikes">0 likes</span></div>
             <div class="mod-download-btns">
-              <a id="btnModrinth" href="#" target="_blank" rel="noopener" class="btn-modrinth"><i data-lucide="external-link"></i><span>Modrinth</span></a>
-              <a id="btnCurseforge" href="#" target="_blank" rel="noopener" class="btn-curseforge"><i data-lucide="flame"></i><span>CurseForge</span></a>
+              <a id="btnModrinth" href="#" target="_blank" rel="noopener noreferrer" class="btn-modrinth"><i data-lucide="external-link"></i><span>Modrinth</span></a>
+              <a id="btnCurseforge" href="#" target="_blank" rel="noopener noreferrer" class="btn-curseforge"><i data-lucide="flame"></i><span>CurseForge</span></a>
               <button type="button" class="btn-secondary" id="shareModBtn"><i data-lucide="share-2"></i></button>
             </div>
           </div>
@@ -819,7 +863,7 @@
   <div class="modal-backdrop" id="changeEmailModal"><div class="modal"><div class="modal-header"><h3>Change Email</h3><button class="icon-close" data-close-modal="changeEmailModal" type="button"><i data-lucide="x"></i></button></div><form id="emailForm" class="modal-body"><div class="form-group"><label>New Email</label><input type="email" id="newEmail" required /></div><div class="modal-footer"><button type="button" class="btn-secondary" data-close-modal="changeEmailModal">Cancel</button><button type="submit" class="btn-primary">Save</button></div></form></div></div>
   <div class="modal-backdrop" id="changePassModal"><div class="modal"><div class="modal-header"><h3>Change Password</h3><button class="icon-close" data-close-modal="changePassModal" type="button"><i data-lucide="x"></i></button></div><form id="passwordForm" class="modal-body"><div class="form-group"><label>New Password</label><input type="password" id="newPassword" required /></div><div class="form-group"><label>Confirm Password</label><input type="password" id="confirmPassword" required /></div><div class="modal-footer"><button type="button" class="btn-secondary" data-close-modal="changePassModal">Cancel</button><button type="submit" class="btn-primary">Save</button></div></form></div></div>
 
-  <!-- ========== EDIT PROFILE MODAL (WITH BANNER UPLOAD + AVATAR CROPPER) ========== -->
+  <!-- ========== EDIT PROFILE MODAL (BANNER + AVATAR CROPPER) ========== -->
   <div class="modal-backdrop" id="editProfileModal">
     <div class="modal">
       <div class="modal-header"><h3>Edit Profile</h3><button class="icon-close" data-close-modal="editProfileModal" type="button"><i data-lucide="x"></i></button></div>
