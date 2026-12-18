@@ -1348,8 +1348,6 @@ function renderPublicSocialLinks() {
   });
 }
 
-document.getElementById("openPrivacyModalBtn")?.addEventListener("click", () => openModal("privacyModal"));
-
 document.getElementById("slNewsletterForm")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   const input = document.getElementById("slNewsletterEmail");
@@ -1363,21 +1361,20 @@ document.getElementById("slNewsletterForm")?.addEventListener("submit", async (e
 
   btn.disabled = true;
   try {
-    const existing = await getDocs(query(collection(db, "newsletter_subscribers"), where("email", "==", email)));
-    if (!existing.empty) {
-      showBoxMsg(msgEl, "You are already subscribed!", "success");
-      input.value = "";
-      return;
-    }
-    await addDoc(collection(db, "newsletter_subscribers"), {
+    await setDoc(doc(db, "newsletter_subscribers", email), {
       email,
       active: true,
       subscribedAt: new Date().toISOString()
     });
     showBoxMsg(msgEl, "Subscribed! Thank you for joining.", "success");
     input.value = "";
-  } catch {
-    showBoxMsg(msgEl, "Could not subscribe right now.", "error");
+  } catch (err) {
+    if (err.code === "permission-denied") {
+      showBoxMsg(msgEl, "You are already subscribed!", "success");
+      input.value = "";
+    } else {
+      showBoxMsg(msgEl, "Could not subscribe right now.", "error");
+    }
   } finally {
     btn.disabled = false;
   }
